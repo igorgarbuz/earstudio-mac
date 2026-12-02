@@ -22,6 +22,11 @@ public struct LogEntry: Identifiable {
     public let text: String
 }
 
+public struct RecentHeadphonePreset: Codable, Hashable {
+    public let modelName: String
+    public let source: String
+}
+
 /// Shared device state machine. Call on the main thread, including transport callbacks.
 public final class DeviceSession: ObservableObject {
     private enum ConnectionAttempt { case initial, controlRetry, afterReset }
@@ -66,6 +71,12 @@ public final class DeviceSession: ObservableObject {
     private var generation = UUID()
     private var isAuthenticated = false
     @Published private var isSuspended = false
+    @Published private var savedRecentHeadphones: [RecentHeadphonePreset] = []
+    @Published private var demoRecentHeadphones: [RecentHeadphonePreset] = []
+    public var recentHeadphones: [RecentHeadphonePreset] {
+        isDemo ? demoRecentHeadphones : savedRecentHeadphones
+    }
+    private var applyingHeadphone: (recent: RecentHeadphonePreset, profile: HeadphoneProfile)?
     private let defaults: UserDefaults
 
     public init(demo: Bool = false, defaults: UserDefaults,
@@ -77,6 +88,10 @@ public final class DeviceSession: ObservableObject {
         self.forgetDeviceKey = forgetDeviceKey
         self.defaults = defaults
         if let data = defaults.data(forKey: "presets"), let loaded = try? PresetFile.decode(data) { presets = loaded }
+        if let data = defaults.data(forKey: "recentHeadphones"),
+           let recent = try? JSONDecoder().decode([RecentHeadphonePreset].self, from: data) {
+            savedRecentHeadphones = Array(recent.prefix(5))
+        }
         if demo { enterDemo() }
     }
     public var isDemo: Bool { phase == .demo }
@@ -217,6 +232,7 @@ public final class DeviceSession: ObservableObject {
     }
 
     private func cancelPendingCommands() {
+        applyingHeadphone = nil
         timer?.invalidate(); timer = nil
         flushWork?.cancel(); flushWork = nil
         readbackWork?.cancel(); readbackWork = nil
@@ -371,6 +387,7 @@ public final class DeviceSession: ObservableObject {
         }
         pendingCount = queue.pending.count + (queue.inFlight == nil ? 0 : 1)
         guard let item = queue.next() else {
+            if pendingCount == 0 { finishHeadphoneApplication() }
             if refreshStatus == .refreshing, pendingCount == 0 { refreshStatus = .updated }
             return
         }
@@ -479,10 +496,28 @@ public final class DeviceSession: ObservableObject {
         available(.eq, .allGains) && (!state.supportsQ || available(.eq, .q))
     }
 
-    public func applyHeadphoneProfile(_ profile: HeadphoneProfile) {
-        guard canApplyHeadphoneProfile, profile.isRepresentable else { return }
+    public func applyHeadphoneProfile(_ profile: HeadphoneProfile, for model: HeadphoneModel) {
+        guard pendingCount == 0, canApplyHeadphoneProfile, profile.isRepresentable else { return }
+        applyingHeadphone = (RecentHeadphonePreset(modelName: model.name, source: profile.source), profile)
         applyGains(preamp: profile.preamp, bands: profile.bands)
         if state.supportsQ { setQ(HeadphoneProfile.narrowQ) }
+        if isDemo { finishHeadphoneApplication() }
+    }
+
+    private func finishHeadphoneApplication() {
+        guard let application = applyingHeadphone else { return }
+        applyingHeadphone = nil
+        guard matchesHeadphoneProfile(application.profile) else { return }
+        let updated = [application.recent] + recentHeadphones.filter { $0 != application.recent }
+        let newest = Array(updated.prefix(5))
+        if isDemo {
+            demoRecentHeadphones = newest
+            return
+        }
+        savedRecentHeadphones = newest
+        if let data = try? JSONEncoder().encode(newest) {
+            defaults.set(data, forKey: "recentHeadphones")
+        }
     }
 
     public func matchesHeadphoneProfile(_ profile: HeadphoneProfile) -> Bool {

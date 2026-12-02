@@ -26,17 +26,31 @@ final class IPhoneLayoutTests: XCTestCase {
         let search = app.searchFields.firstMatch
         if !search.isHittable { app.swipeDown() }
         search.tap()
-        search.typeText("sennheiser hd 650")
+        search.typeText("hd650")
         app.buttons["Sennheiser HD 650"].firstMatch.tap()
-        let apply = app.buttons["Apply headphone preset"]
+        app.buttons["Other measurements"].tap()
+        let alternate = "Innerfidelity/over-ear"
+        let measurement = app.buttons["presets.measurement.\(alternate)"]
+        reveal(measurement)
+        measurement.tap()
+        XCTAssertTrue(app.staticTexts[alternate].exists)
+        let apply = app.buttons["Apply preset"]
         reveal(apply)
         apply.tap()
         XCTAssertTrue(app.staticTexts["Matches current settings"].waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()
+        browse.tap()
+        let recent = app.buttons["presets.recent.Sennheiser HD 650.\(alternate)"]
+        XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        recent.tap()
+        XCTAssertTrue(app.staticTexts[alternate].exists)
+        XCTAssertTrue(app.staticTexts["Matches current settings"].exists)
     }
 
     func testPresetSelectionMovesBetweenRows() {
         launch(demo: true, tab: "equalizer")
         app.buttons["eq.presets"].tap()
+        app.buttons["Sound presets"].tap()
         let acoustic = app.buttons["presets.factory.0"]
         let bass = app.buttons["presets.factory.1"]
         reveal(acoustic)

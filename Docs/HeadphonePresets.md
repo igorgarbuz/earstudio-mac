@@ -1,8 +1,10 @@
 # Headphone preset catalog
 
-Both apps ship the same offline catalog. Equalizer → Presets → Headphone presets opens model search. Pick the exact model and variant, choose a measurement, preview the estimated response and tap **Apply headphone preset**. AutoEq’s recommended measurement appears first when it fits the ES100. Source names include the measurement rig or category where available. To keep personal adjustments, edit the bands and save the current settings as a personal preset.
+Both apps ship the same offline catalog. Equalizer → Presets → Headphone presets opens model search. Search ignores case, spacing and punctuation, and puts exact model names and numbers first. Choose the correct variant, including pad, revision or ANC mode. The recommended measurement opens by default when available. For models with multiple sources, **Other measurements** lets you preview alternatives. Tap **Apply preset** to use the displayed curve. **Recently used** keeps up to five confirmed selections on this iPhone or Mac and reopens the exact measurement. Source names include the measurement rig or category where available. To keep personal adjustments, edit the bands and save the current settings as a personal preset.
 
 Applying writes the preamp and ten band gains together, followed by narrow Q on firmware 1.4.3 or later. The session verifies each write using EQ readback. On earlier firmware only the gains and preamp can be confirmed. Headroom, analog compensation and EQ bypass are preserved. Turn EQ on to hear the correction. If the connection drops during application, reconnect, inspect the current settings and apply again if needed.
+
+**Sound presets** groups the 22 built-in curves such as Rock, Pop and Vocal Booster. Applying one replaces the current headphone correction. Up to five personal presets appear directly under **Your presets**. Larger libraries open in their own list or menu.
 
 ## Source and compatibility
 

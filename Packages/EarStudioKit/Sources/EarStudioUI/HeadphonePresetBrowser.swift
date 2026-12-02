@@ -14,13 +14,36 @@ public struct HeadphonePresetBrowser: View {
             Group {
                 switch HeadphoneCatalog.bundled {
                 case .success(let catalog):
-                    let terms = query.split(whereSeparator: \.isWhitespace)
-                    let matches = terms.isEmpty ? catalog.models : catalog.models.filter { model in
-                        terms.allSatisfy { model.name.localizedStandardContains(String($0)) }
-                    }
-                    List(matches) { model in
-                        NavigationLink(model.name) {
-                            HeadphoneDetail(model: model, session: session)
+                    let matches = catalog.search(query)
+                    List {
+                        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            let recent = session.recentHeadphones.compactMap { entry -> (model: HeadphoneModel, entry: RecentHeadphonePreset)? in
+                                guard let model = catalog.models.first(where: { $0.name == entry.modelName }),
+                                      model.profiles.contains(where: { $0.source == entry.source }) else { return nil }
+                                return (model, entry)
+                            }
+                            if !recent.isEmpty {
+                                Section("Recently used") {
+                                    ForEach(recent, id: \.entry) { item in
+                                        NavigationLink {
+                                            detail(item.model, source: item.entry.source)
+                                        } label: {
+                                            VStack(alignment: .leading) {
+                                                Text(item.model.name)
+                                                Text(item.entry.source).font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        .accessibilityIdentifier("presets.recent.\(item.model.name).\(item.entry.source)")
+                                    }
+                                }
+                            }
+                        }
+                        Section("Headphones") {
+                            ForEach(matches) { model in
+                                NavigationLink(model.name) {
+                                    detail(model)
+                                }
+                            }
                         }
                     }
                     .overlay { if matches.isEmpty { ContentUnavailableView.search(text: query) } }
@@ -36,23 +59,47 @@ public struct HeadphonePresetBrowser: View {
         .frame(minWidth: 480, minHeight: 470)
         #endif
     }
+
+    private func detail(_ model: HeadphoneModel, source: String? = nil) -> some View {
+        HeadphoneDetail(model: model, session: session, source: source)
+            .toolbar { Button("Done") { dismiss() } }
+    }
 }
 
 private struct HeadphoneDetail: View {
     let model: HeadphoneModel
     @ObservedObject var session: DeviceSession
     @State private var selection = 0
+    @State private var showingMeasurements = false
+
+    init(model: HeadphoneModel, session: DeviceSession, source: String? = nil) {
+        self.model = model
+        self.session = session
+        _selection = State(initialValue: model.profiles.firstIndex { $0.source == source } ?? 0)
+    }
 
     var body: some View {
         let profile = model.profiles[selection]
         List {
             Section("Measurement") {
-                Picker("Source", selection: $selection) {
-                    ForEach(Array(model.profiles.enumerated()), id: \.element.id) { index, item in
-                        Text(item.source + (item.recommended ? " · Recommended" : "")).tag(index)
+                Text(profile.source)
+                if profile.recommended { Text("Recommended by AutoEq").font(.caption).foregroundStyle(.secondary) }
+                if model.profiles.count > 1 {
+                    DisclosureGroup("Other measurements", isExpanded: $showingMeasurements) {
+                        ForEach(Array(model.profiles.enumerated()), id: \.element.id) { index, item in
+                            Button {
+                                selection = index
+                                showingMeasurements = false
+                            } label: {
+                                HStack {
+                                    Text(item.source + (item.recommended ? " · Recommended" : ""))
+                                    Spacer()
+                                    if selection == index { Image(systemName: "checkmark") }
+                                }
+                            }.accessibilityIdentifier("presets.measurement.\(item.source)")
+                        }
                     }
                 }
-                .pickerStyle(.menu)
             }
             Section("Estimated correction") {
                 EQChart(state: preview(profile), active: true)
@@ -61,7 +108,8 @@ private struct HeadphoneDetail: View {
                 LabeledContent("Preamp", value: "\(profile.preamp.formatted()) dB")
             }
             Section {
-                Button("Apply headphone preset") { session.applyHeadphoneProfile(profile) }
+                Button("Apply preset") { session.applyHeadphoneProfile(profile, for: model) }
+                    .buttonStyle(.borderedProminent)
                     .disabled(!session.canApplyHeadphoneProfile || session.pendingCount > 0)
                 if session.matchesHeadphoneProfile(profile) {
                     Label(session.state.supportsQ ? "Matches current settings" : "Band gains and preamp match", systemImage: "checkmark")

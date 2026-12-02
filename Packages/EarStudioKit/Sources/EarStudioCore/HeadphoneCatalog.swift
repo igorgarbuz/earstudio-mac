@@ -24,6 +24,40 @@ public struct HeadphoneCatalog: Decodable {
     public let revision: String
     public let models: [HeadphoneModel]
 
+    private let searchKeys: [(full: String, suffixes: [String])]
+
+    private enum CodingKeys: CodingKey { case revision, models }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        revision = try values.decode(String.self, forKey: .revision)
+        models = try values.decode([HeadphoneModel].self, forKey: .models)
+        searchKeys = models.map { model in
+            let words = Self.words(model.name)
+            return (words.joined(), words.indices.dropFirst().map { words[$0...].joined() })
+        }
+    }
+
+    private static func words(_ name: String) -> [Substring] {
+        name.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
+            .lowercased().split { !$0.isLetter && !$0.isNumber }
+    }
+
+    public func search(_ query: String) -> [HeadphoneModel] {
+        let words = Self.words(query)
+        guard !words.isEmpty else { return models }
+        let compact = words.joined()
+        var exact: [HeadphoneModel] = []
+        var modelNumbers: [HeadphoneModel] = []
+        var partial: [HeadphoneModel] = []
+        for (model, key) in zip(models, searchKeys) {
+            if key.full == compact { exact.append(model) }
+            else if key.suffixes.contains(compact) { modelNumbers.append(model) }
+            else if words.allSatisfy({ key.full.contains($0) }) { partial.append(model) }
+        }
+        return exact + modelNumbers + partial
+    }
+
     // Index once. The equalizer title is recomputed for every device state update.
     private static let namesByGains: [[UInt8]: Set<String>] = {
         guard case let .success(catalog) = bundled else { return [:] }

@@ -5,6 +5,7 @@ import SwiftUI
 struct EqualizerView: View {
     @EnvironmentObject var model: StudioModel
     @State private var showingHeadphones = false
+    @State private var showingSounds = false
     @State private var saving = false
     @State private var newName = ""
     var body: some View {
@@ -18,31 +19,11 @@ struct EqualizerView: View {
                     Spacer()
                     Menu {
                         Button("Headphone presets…") { showingHeadphones = true }
-                        Section("Factory presets") {
-                            ForEach(FactoryEQPreset.all) { preset in
-                                Button { model.applyFactoryPreset(preset) } label: {
-                                    HStack {
-                                        Text(preset.name)
-                                        if model.session.isSelected(preset) { Image(systemName: "checkmark") }
-                                    }
-                                }
-                                .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
-                                .disabled(!model.available(.eq, .allGains))
-                            }
-                        }
-                        if !model.presets.isEmpty {
-                            Section("Saved presets") {
-                                ForEach(model.presets) { preset in
-                                    Button { model.applyPreset(preset) } label: {
-                                        HStack {
-                                            Text(preset.name)
-                                            if model.session.isSelected(preset) { Image(systemName: "checkmark") }
-                                        }
-                                    }
-                                    .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
-                                    .disabled(!model.available(.eq, .allGains))
-                                }
-                            }
+                        Button("Sound presets…") { showingSounds = true }
+                        if model.presets.count > EQPreset.inlineDisplayLimit {
+                            Menu("Your presets") { savedPresetButtons }
+                        } else if !model.presets.isEmpty {
+                            Section("Your presets") { savedPresetButtons }
                         }
                         Divider()
                         Button("Save current as preset…") { newName = ""; saving = true }.disabled(!model.available(.eq))
@@ -99,6 +80,12 @@ struct EqualizerView: View {
             }
         }
         .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
+        .sheet(isPresented: $showingSounds) {
+            NavigationStack {
+                SoundPresetsView(session: model.session)
+                    .toolbar { Button("Done") { showingSounds = false } }
+            }.frame(minWidth: 400, minHeight: 450)
+        }
         .sheet(isPresented: $saving) {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Save EQ preset").font(.title2.weight(.semibold))
@@ -108,6 +95,19 @@ struct EqualizerView: View {
             }.padding(28).frame(width: 410).background(StudioTheme.background)
         }
     }
+    private var savedPresetButtons: some View {
+        ForEach(model.presets) { preset in
+            Button { model.applyPreset(preset) } label: {
+                HStack {
+                    Text(preset.name)
+                    if model.session.isSelected(preset) { Image(systemName: "checkmark") }
+                }
+            }
+            .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
+            .disabled(!model.available(.eq, .allGains))
+        }
+    }
+
     private func save() {
         guard !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         model.savePreset(name: newName); saving = false

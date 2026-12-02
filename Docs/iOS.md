@@ -9,7 +9,7 @@ For installation and troubleshooting, see [iPhone support](Support.md).
 
 ## Version 1.2.0
 
-This minor release adds the offline [headphone preset catalog](HeadphonePresets.md) under Equalizer → Presets. Install the update through the App Store when published. Existing device authorization and saved presets require no migration. For future releases, use the [catalog refresh procedure](HeadphonePresets.md#refreshing-the-catalog-for-future-releases).
+This minor release adds the offline [headphone preset catalog](HeadphonePresets.md) under Equalizer → Presets. Search by model number, reopen a recent measurement, or choose Sound presets for the built-in curves. Install the update through the App Store when published. Existing device authorization and saved presets require no migration. For future releases, use the [catalog refresh procedure](HeadphonePresets.md#refreshing-the-catalog-for-future-releases).
 
 ## Implementation plan and boundaries
 

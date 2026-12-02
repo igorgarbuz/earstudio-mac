@@ -14,6 +14,7 @@ public struct EQPreset: Codable, Identifiable, Equatable {
         self.q = q; self.headroom = headroom; self.analogCompensation = analogCompensation
     }
 
+    public static let inlineDisplayLimit = 5
     public static let flat = EQPreset(name: "Flat", preamp: 0, bands: Array(repeating: 0, count: 10), q: 5791, headroom: 1, analogCompensation: true)
 
     public func validated() throws -> EQPreset {
