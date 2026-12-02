@@ -109,3 +109,7 @@ The five green bars originated in the initial Mac implementation (`012a059`, 202
 ## iPhone transport
 
 The independently implemented Core Bluetooth adapter uses the generic GAIA BLE profile described by Qualcomm-authored reference sources. Pinned references and the distinction between generic protocol evidence, reported physical-iPhone testing and remaining ES100/MK2 compatibility limits are recorded in [iPhone development](iOS.md). No reference source or vendor binaries are bundled in the app.
+
+## AutoEq headphone presets
+
+The offline headphone catalog contains [AutoEq fixed-band results](https://github.com/jaakkopasanen/AutoEq/tree/master/results). The generated data records the upstream revision and identifies the measurement source for each profile. The package includes the [upstream MIT notice](../Packages/EarStudioKit/Sources/EarStudioCore/Resources/AutoEq-LICENSE.txt). See the [catalog provenance and update procedure](HeadphonePresets.md) for reproduction and validation.

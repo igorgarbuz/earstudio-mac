@@ -110,6 +110,7 @@ struct PhoneEqualizerView: View {
 
 struct PhonePresetsView: View {
     @EnvironmentObject private var model: IOSStudioModel
+    @State private var showingHeadphones = false
     @State private var showingSave = false
     @State private var presetName = ""
     @State private var showingImport = false
@@ -124,9 +125,46 @@ struct PhonePresetsView: View {
             .accessibilityHidden(true)
     }
 
+    private var savedPresetRows: some View {
+        ForEach(session.presets) { preset in
+            Button { session.applyPreset(preset) } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(preset.name).foregroundStyle(.primary)
+                        Text("Preamp \(preset.preamp.formatted()) dB").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    selectionMarker(session.isSelected(preset))
+                }.frame(minHeight: 44)
+            }
+            .listRowBackground(session.isSelected(preset) ? StudioTheme.green.opacity(0.15) : Color.clear)
+            .accessibilityValue(session.isSelected(preset) ? "Selected" : "")
+            .accessibilityAddTraits(session.isSelected(preset) ? .isSelected : [])
+            .accessibilityIdentifier("presets.saved.\(preset.id)")
+            .disabled(!session.available(.eq, .allGains))
+            .swipeActions {
+                Button("Delete", role: .destructive) { session.deletePreset(preset.id) }
+                    .tint(.red)
+            }
+        }
+    }
+
     var body: some View {
         List {
             SessionMessageSection()
+            Section {
+                Button { showingHeadphones = true } label: { Label("Headphone presets", systemImage: "headphones") }
+                NavigationLink {
+                    SoundPresetsView(session: session)
+                } label: { Label("Sound presets", systemImage: "slider.horizontal.3") }
+            }
+            if session.presets.count > EQPreset.inlineDisplayLimit {
+                NavigationLink("Your presets") {
+                    List { savedPresetRows }.navigationTitle("Your presets")
+                }
+            } else if !session.presets.isEmpty {
+                Section("Your presets") { savedPresetRows }
+            }
             Section {
                 Button {
                     presetName = session.presetName == "Device settings" ? "" : session.presetName
@@ -146,49 +184,8 @@ struct PhonePresetsView: View {
             } footer: {
                 Text("Presets are saved on this iPhone. Import JSON or an exported Android preferences XML file. Importing does not change your device.")
             }
-            Section("Your presets") {
-                if session.presets.isEmpty { Text("No saved presets yet.").foregroundStyle(.secondary) }
-                ForEach(session.presets) { preset in
-                    Button { session.applyPreset(preset) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(preset.name).foregroundStyle(.primary)
-                                Text("Preamp \(preset.preamp.formatted()) dB").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            selectionMarker(session.isSelected(preset))
-                        }.frame(minHeight: 44)
-                    }
-                    .listRowBackground(session.isSelected(preset) ? StudioTheme.green.opacity(0.15) : Color.clear)
-                    .accessibilityValue(session.isSelected(preset) ? "Selected" : "")
-                    .accessibilityAddTraits(session.isSelected(preset) ? .isSelected : [])
-                    .accessibilityIdentifier("presets.saved.\(preset.id)")
-                    .disabled(!session.available(.eq, .allGains))
-                    .swipeActions {
-                        Button("Delete", role: .destructive) { session.deletePreset(preset.id) }
-                            .tint(.red)
-                    }
-                }
-            }
-            Section {
-                ForEach(FactoryEQPreset.all) { preset in
-                    Button { session.applyFactoryPreset(preset) } label: {
-                        HStack {
-                            Text(preset.name)
-                            Spacer()
-                            selectionMarker(session.isSelected(preset))
-                        }.frame(minHeight: 44)
-                    }
-                        .listRowBackground(session.isSelected(preset) ? StudioTheme.green.opacity(0.15) : Color.clear)
-                        .accessibilityValue(session.isSelected(preset) ? "Selected" : "")
-                        .accessibilityAddTraits(session.isSelected(preset) ? .isSelected : [])
-                        .accessibilityIdentifier("presets.factory.\(preset.id)")
-                        .disabled(!session.available(.eq, .allGains))
-                }
-            } header: { Text("Factory presets") } footer: {
-                Text("Factory curves change band gains and preamp, preserving your processing options.")
-            }
         }
+        .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Save preset", isPresented: $showingSave) {
