@@ -400,6 +400,43 @@ final class AllControlsSynchronizationTests: XCTestCase {
         XCTAssertEqual(model.refreshStatus, .failed)
     }
 
+    func testHeadphoneProfilesApplyOnlySupportedSettingsAndWaitForReadback() throws {
+        let catalog = try HeadphoneCatalog.bundled.get()
+        let hd650 = try XCTUnwrap(catalog.models.first { $0.name == "Sennheiser HD 650" })
+        let profile = try XCTUnwrap(hd650.profiles.first)
+        XCTAssertTrue(profile.recommended)
+        XCTAssertGreaterThan(hd650.profiles.count, 1)
+        XCTAssertEqual(profile.preamp, -7.4)
+        XCTAssertTrue(catalog.models.allSatisfy { !$0.profiles.isEmpty && $0.profiles.allSatisfy(\.isRepresentable) })
+
+        for legacy in [false, true] {
+            let link = AllControlsDevice()
+            if legacy {
+                link.replies[0]![6...8] = [1, 3, 1]
+                link.replies[1] = Array(link.replies[1]!.prefix(8))
+                link.replies[80] = Array(link.replies[80]!.prefix(13))
+            }
+            let session = connectedModel(link)
+            defer { session.disconnect() }
+            let original = session.state
+            let done = expectation(description: "Profile read back")
+            done.expectedFulfillmentCount = legacy ? 1 : 2
+            link.onQuery = { _ in done.fulfill() }
+            session.applyHeadphoneProfile(profile)
+            XCTAssertFalse(session.matchesHeadphoneProfile(profile))
+            wait(for: [done], timeout: 3)
+            link.onQuery = nil
+            XCTAssertEqual(link.writes.map(\.id), legacy ? [0x0144] : [0x0144, 0x0146])
+            XCTAssertEqual(link.writes.first?.payload, ([profile.preamp] + profile.bands).map(Wire.gain))
+            XCTAssertTrue(session.matchesHeadphoneProfile(profile))
+            // AutoEq publishes identical corrections for the HD 650 and HD 6XX.
+            if !legacy { XCTAssertEqual(session.presetName, "Matching presets") }
+            XCTAssertEqual(session.state.headroom, original.headroom)
+            XCTAssertEqual(session.state.analogCompensation, original.analogCompensation)
+            XCTAssertEqual(session.state.eqEnabled, original.eqEnabled)
+        }
+    }
+
     func testPresetGainsQAndHeadroomAreSerializedAndReadBack() {
         let link = AllControlsDevice(); let model = connectedModel(link)
         defer { model.disconnect() }

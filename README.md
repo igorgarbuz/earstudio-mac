@@ -93,6 +93,8 @@ Firmware flashing, factory reset, device renaming and playback transport control
 
 ## Preset compatibility
 
+**EQ → Presets → Headphone presets** opens a searchable offline AutoEq catalog on iPhone and Mac. Choose your model and measurement source, preview its curve, then apply it to the ES100. The app preserves EQ bypass, headroom and analog compensation. Firmware 1.4.3 and newer also sets the narrow filter width. [Preset details and catalog update instructions](Docs/HeadphonePresets.md).
+
 **EQ → Presets → Factory presets** contains the 22 recovered Android factory curves, including Flat. Selecting one applies its ten band gains and 0 dB preamp while preserving Q, headroom, analog compensation and EQ enable/bypass. Factory presets are separate from your saved library; use **Save current as preset…** to save a customized copy. The separate **Reset to flat** action retains its existing full-preset behavior.
 
 Connection reads the device’s active EQ, including settings previously applied from Android. Both apps identify matching saved and factory presets from these values after reconnecting or restarting. Checkmarks indicate matching settings, not a stored preset identity: identical presets can all match. Saved presets compare gains, preamp, and supported processing options; factory presets compare gains and preamp only. The Android app’s four saved presets are separate phone-local data. If you have an exported SharedPreferences XML containing `radsone_eq_pre1`–`radsone_eq_pre4`, use **Import EQ Presets**. The app does not extract a phone’s private storage.
@@ -128,7 +130,7 @@ The checked-in Xcode project is ready to open. The optional project generator is
 
 ## Publish a release
 
-Prepare a pull request updating the version and build number in **Apps/macOS/Configuration/App.xcconfig** and adding version-specific notes under **Docs/Releases**. After review, passing CI, and merging, switch to `main` in a clean local checkout and run `git pull --ff-only`. With [GitHub CLI](https://cli.github.com/) installed and authenticated using `gh auth login`, run:
+Check the [headphone catalog refresh procedure](Docs/HeadphonePresets.md#refreshing-the-catalog-for-future-releases) before each release. Prepare a pull request updating the version and build number in **Apps/macOS/Configuration/App.xcconfig** and adding version-specific notes under **Docs/Releases**. After review, passing CI, and merging, switch to `main` in a clean local checkout and run `git pull --ff-only`. With [GitHub CLI](https://cli.github.com/) installed and authenticated using `gh auth login`, run:
 
 ```sh
 ./Tools/publish-release.sh --dry-run

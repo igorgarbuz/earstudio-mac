@@ -4,6 +4,7 @@ import SwiftUI
 
 struct EqualizerView: View {
     @EnvironmentObject var model: StudioModel
+    @State private var showingHeadphones = false
     @State private var saving = false
     @State private var newName = ""
     var body: some View {
@@ -16,6 +17,7 @@ struct EqualizerView: View {
                     }
                     Spacer()
                     Menu {
+                        Button("Headphone presets…") { showingHeadphones = true }
                         Section("Factory presets") {
                             ForEach(FactoryEQPreset.all) { preset in
                                 Button { model.applyFactoryPreset(preset) } label: {
@@ -96,6 +98,7 @@ struct EqualizerView: View {
                 }.disabled(!model.available(.eq, .headroom) || !model.state.supportsHeadroom)
             }
         }
+        .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
         .sheet(isPresented: $saving) {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Save EQ preset").font(.title2.weight(.semibold))

@@ -17,6 +17,23 @@ final class IPhoneLayoutTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    func testSearchAndApplyHeadphonePreset() {
+        launch(demo: true, tab: "equalizer")
+        app.buttons["eq.presets"].tap()
+        let browse = app.buttons["Headphone presets"]
+        reveal(browse)
+        browse.tap()
+        let search = app.searchFields.firstMatch
+        if !search.isHittable { app.swipeDown() }
+        search.tap()
+        search.typeText("sennheiser hd 650")
+        app.buttons["Sennheiser HD 650"].firstMatch.tap()
+        let apply = app.buttons["Apply headphone preset"]
+        reveal(apply)
+        apply.tap()
+        XCTAssertTrue(app.staticTexts["Matches current settings"].waitForExistence(timeout: 5))
+    }
+
     func testPresetSelectionMovesBetweenRows() {
         launch(demo: true, tab: "equalizer")
         app.buttons["eq.presets"].tap()

@@ -110,6 +110,7 @@ struct PhoneEqualizerView: View {
 
 struct PhonePresetsView: View {
     @EnvironmentObject private var model: IOSStudioModel
+    @State private var showingHeadphones = false
     @State private var showingSave = false
     @State private var presetName = ""
     @State private var showingImport = false
@@ -145,6 +146,9 @@ struct PhonePresetsView: View {
                     .frame(minHeight: 44).disabled(session.presets.isEmpty && !session.available(.eq))
             } footer: {
                 Text("Presets are saved on this iPhone. Import JSON or an exported Android preferences XML file. Importing does not change your device.")
+            }
+            Section {
+                Button { showingHeadphones = true } label: { Label("Headphone presets", systemImage: "headphones") }
             }
             Section("Your presets") {
                 if session.presets.isEmpty { Text("No saved presets yet.").foregroundStyle(.secondary) }
@@ -189,6 +193,7 @@ struct PhonePresetsView: View {
                 Text("Factory curves change band gains and preamp, preserving your processing options.")
             }
         }
+        .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Save preset", isPresented: $showingSave) {
