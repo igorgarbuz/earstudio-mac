@@ -50,6 +50,12 @@ final class IOSStudioModel: NSObject, ObservableObject, CBCentralManagerDelegate
             let suite = "EarStudioCompanion.iOS.UITests"
             defaults = UserDefaults(suiteName: suite)!
             defaults.removePersistentDomain(forName: suite)
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--remembered-device") {
+                rememberedDevice = IOSDevice(id: UUID(), name: "EarStudio")
+                autoConnectSuppressed = true
+            }
+            #endif
         } else if demo {
             defaults = UserDefaults(suiteName: "EarStudioCompanion.iOS.Demo")!
         } else { defaults = .standard }

@@ -5,8 +5,11 @@ import EarStudioUI
 
 struct PhoneDeviceView: View {
     @EnvironmentObject private var model: IOSStudioModel
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var session: DeviceSession { model.session }
+
+    private var showsBothActions: Bool {
+        !session.isBusy && !model.scanning && session.phase != .connected && model.rememberedDevice != nil
+    }
 
     var body: some View {
         List {
@@ -31,26 +34,22 @@ struct PhoneDeviceView: View {
                         Text(session.phase == .disconnected ? (model.rememberedDevice?.name ?? session.deviceName) : session.deviceName).font(.title2.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if dynamicTypeSize >= .xxxLarge {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            connectionStatus.fixedSize()
+                            Spacer(minLength: 8)
+                            connectionAction(inline: true).fixedSize()
+                        }
                         VStack(alignment: .leading, spacing: 8) {
                             connectionStatus
-                            connectionAction
+                            connectionAction(inline: false)
                         }
-                    } else {
-                        HStack(spacing: 12) {
-                            connectionStatus
-                            Spacer(minLength: 8)
-                            connectionAction
-                        }
-                        .frame(minHeight: 44)
                     }
                     if session.phase == .confirmation {
                         Text("Briefly press the ES100 power button to authorize this app.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                     }
                 }.padding(.top, 8)
-            } footer: {
-                Text("The companion controls settings. Choose your audio output separately in iPhone Control Center.")
             }
             SessionMessageSection()
             Section("Analog volume") {
@@ -97,24 +96,16 @@ struct PhoneDeviceView: View {
     }
 
     @ViewBuilder
-    private var connectionAction: some View {
+    private func connectionAction(inline: Bool) -> some View {
         Group {
             if session.isBusy || model.scanning {
                 Button("Cancel", role: .cancel) { model.cancelConnection() }
                     .accessibilityLabel("Cancel connection")
                     .accessibilityIdentifier("device.cancel")
             } else {
-                HStack(spacing: 16) {
-                    if session.phase != .connected {
-                        Button("Connect") { model.requestConnection() }
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("device.connect")
-                    }
-                    if model.rememberedDevice != nil || session.phase == .connected {
-                        Button("Change device") { model.changeDevice() }
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("device.change")
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) { deviceButtons(splitLabel: inline && showsBothActions) }.fixedSize()
+                    VStack(alignment: .leading, spacing: 4) { deviceButtons(splitLabel: false) }
                 }
             }
         }
@@ -122,6 +113,24 @@ struct PhoneDeviceView: View {
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func deviceButtons(splitLabel: Bool) -> some View {
+        if session.phase != .connected {
+            Button("Connect") { model.requestConnection() }
+                .fixedSize()
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("device.connect")
+        }
+        if model.rememberedDevice != nil || session.phase == .connected {
+            Button(splitLabel ? "Change\ndevice" : "Change device") { model.changeDevice() }
+                .multilineTextAlignment(.center)
+                .accessibilityLabel("Change device")
+                .tint(showsBothActions ? Color.primary : StudioTheme.green)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("device.change")
+        }
     }
 }
 

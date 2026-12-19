@@ -480,9 +480,20 @@ public final class DeviceSession: ObservableObject {
             else { $0.micPreamp = preamp; $0.micGain = gain }
         }
     }
+    public var canApplyPreset: Bool {
+        available(.eq, .allGains) && (state.eqEnabled || available(.eq, .eqEnabled))
+    }
+
+    private func enableEQAfterPreset() {
+        // Keep activation behind all preset readbacks, including rapid preset changes.
+        guard !state.eqEnabled || queue.pending.contains(where: { $0.command == .eqEnabled }) else { return }
+        change(.eqEnabled, payload: [1]) { $0.eqEnabled = true }
+    }
+
     public func applyFactoryPreset(_ preset: FactoryEQPreset) {
-        guard available(.eq, .allGains) else { return }
+        guard canApplyPreset else { return }
         applyGains(preamp: preset.preamp, bands: preset.bands)
+        enableEQAfterPreset()
     }
 
     private func applyGains(preamp: Double, bands: [Double]) {
@@ -493,14 +504,19 @@ public final class DeviceSession: ObservableObject {
     }
 
     public var canApplyHeadphoneProfile: Bool {
-        available(.eq, .allGains) && (!state.supportsQ || available(.eq, .q))
+        canApplyPreset && (!state.supportsQ || available(.eq, .q))
     }
 
     public func applyHeadphoneProfile(_ profile: HeadphoneProfile, for model: HeadphoneModel) {
         guard pendingCount == 0, canApplyHeadphoneProfile, profile.isRepresentable else { return }
+        let matches = matchesHeadphoneProfile(profile)
+        guard !matches || !state.eqEnabled else { return }
         applyingHeadphone = (RecentHeadphonePreset(modelName: model.name, source: profile.source), profile)
-        applyGains(preamp: profile.preamp, bands: profile.bands)
-        if state.supportsQ { setQ(HeadphoneProfile.narrowQ) }
+        if !matches {
+            applyGains(preamp: profile.preamp, bands: profile.bands)
+            if state.supportsQ { setQ(HeadphoneProfile.narrowQ) }
+        }
+        enableEQAfterPreset()
         if isDemo { finishHeadphoneApplication() }
     }
 
@@ -534,10 +550,11 @@ public final class DeviceSession: ObservableObject {
         }
     }
     public func applyPreset(_ preset: EQPreset) {
-        guard available(.eq, .allGains), let preset = try? preset.validated() else { return }
+        guard canApplyPreset, let preset = try? preset.validated() else { return }
         applyGains(preamp: preset.preamp, bands: preset.bands)
         if state.supportsQ { setQ(preset.q) }
         if state.supportsHeadroom { setHeadroom(preset.headroom, compensation: preset.analogCompensation) }
+        enableEQAfterPreset()
     }
     public func savePreset(name: String) {
         let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))

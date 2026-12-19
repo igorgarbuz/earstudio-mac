@@ -15,6 +15,7 @@ struct EqualizerView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("10-BAND EQUALIZER").sectionCaption()
                         Text(model.presetName).font(.system(size: 18, weight: .medium))
+                            .lineLimit(1).truncationMode(.middle).help(model.presetName)
                     }
                     Spacer()
                     Menu {
@@ -61,11 +62,10 @@ struct EqualizerView: View {
                         .disabled(!model.available(.eq, .preamp))
                     HStack { Text("−12 dB"); Spacer(); Text("+12 dB") }.font(.system(size: 9)).foregroundStyle(StudioTheme.secondary)
                 }
-                Panel(title: "Filter width", subtitle: model.state.supportsQ ? "The original EarStudio Q options" : "Requires firmware 1.4.3 or newer") {
-                    Picker("Filter width", selection: Binding(get: { model.state.q }, set: model.setQ)) {
-                        Text("Wide · 0.7071").tag(2896)
-                        Text("Narrow · 1.4142").tag(5791)
-                    }.pickerStyle(.segmented).labelsHidden().disabled(!model.available(.eq, .q) || !model.state.supportsQ)
+                Panel(title: "Band width", subtitle: model.state.supportsQ ? "The original EarStudio Q options" : "Requires firmware 1.4.3 or newer") {
+                    BandWidthPicker(selection: Binding(get: { model.state.q }, set: model.setQ))
+                        .pickerStyle(.segmented).labelsHidden()
+                        .disabled(!model.available(.eq, .q) || !model.state.supportsQ)
                     Text("Fixed center frequencies, adjustable gain and Q.").font(.system(size: 10)).foregroundStyle(StudioTheme.secondary)
                 }
             }
@@ -80,12 +80,7 @@ struct EqualizerView: View {
             }
         }
         .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
-        .sheet(isPresented: $showingSounds) {
-            NavigationStack {
-                SoundPresetsView(session: model.session)
-                    .toolbar { Button("Done") { showingSounds = false } }
-            }.frame(minWidth: 400, minHeight: 450)
-        }
+        .sheet(isPresented: $showingSounds) { SoundPresetsView(session: model.session) }
         .sheet(isPresented: $saving) {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Save EQ preset").font(.title2.weight(.semibold))
@@ -104,7 +99,7 @@ struct EqualizerView: View {
                 }
             }
             .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
-            .disabled(!model.available(.eq, .allGains))
+            .disabled(!model.session.canApplyPreset)
         }
     }
 

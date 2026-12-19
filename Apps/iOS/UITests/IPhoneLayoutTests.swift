@@ -17,50 +17,153 @@ final class IPhoneLayoutTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func testSearchAndApplyHeadphonePreset() {
+    private func openPresetsWithEQOff() {
+        launch(demo: true, tab: "equalizer")
+        let enabled = app.switches["eq.enabled"]
+        XCTAssertTrue(enabled.waitForExistence(timeout: 5))
+        enabled.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(enabled.value as? String, "0")
+        app.buttons["eq.presets"].tap()
+    }
+
+    func testBandWidthPickerShowsQValues() {
+        launch(demo: true, tab: "equalizer")
+        let width = app.buttons["eq.bandWidth"]
+        reveal(width)
+        width.tap()
+        let wide = app.buttons["Wide · Q 0.71"]
+        capture("band-width-options")
+        XCTAssertTrue(wide.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Narrow · Q 1.41"].exists)
+        wide.tap()
+        capture("band-width-wide")
+        XCTAssertTrue(width.label.contains("Wide · Q 0.71"), width.label)
+    }
+
+    func testSingleMeasurementShowsReadOnlySource() {
         launch(demo: true, tab: "equalizer")
         app.buttons["eq.presets"].tap()
+        app.buttons["Headphone presets"].tap()
+        app.buttons["1Custom SA02"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1Custom SA02"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Source"].exists)
+        XCTAssertFalse(app.staticTexts["Recommended by AutoEq"].exists)
+        capture("single-measurement")
+        let width = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ AND (label CONTAINS %@ OR value == %@)",
+            "Band width", "Narrow · Q 1.41", "Narrow · Q 1.41"
+        )).firstMatch
+        XCTAssertTrue(width.exists)
+    }
+
+    func testSearchAndApplyHeadphonePreset() {
+        openPresetsWithEQOff()
         let browse = app.buttons["Headphone presets"]
         reveal(browse)
         browse.tap()
         let search = app.searchFields.firstMatch
-        if !search.isHittable { app.swipeDown() }
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.isHittable)
+        XCTAssertLessThan(search.frame.midY, app.frame.midY)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isHittable)
         search.tap()
         search.typeText("hd650")
         app.buttons["Sennheiser HD 650"].firstMatch.tap()
-        app.buttons["Other measurements"].tap()
+        let source = app.buttons["Source"]
+        let recommended = "oratory1990/over-ear"
+        XCTAssertEqual(source.value as? String, recommended)
+        XCTAssertFalse(app.staticTexts["Recommended by AutoEq"].exists)
+        capture("multiple-measurements")
+        source.tap()
+        let markedSource = app.buttons.matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@", recommended, "Recommended by AutoEq"
+        )).firstMatch
+        capture("headphone-sources")
+        XCTAssertTrue(markedSource.waitForExistence(timeout: 5))
         let alternate = "Innerfidelity/over-ear"
-        let measurement = app.buttons["presets.measurement.\(alternate)"]
+        let measurement = app.buttons[alternate]
         reveal(measurement)
         measurement.tap()
-        XCTAssertTrue(app.staticTexts[alternate].exists)
-        let apply = app.buttons["Apply preset"]
-        reveal(apply)
+        XCTAssertEqual(source.value as? String, alternate)
+        let apply = app.navigationBars.buttons["Apply"]
+        let notice = app.staticTexts["Applying this preset will enable the equalizer."]
+        XCTAssertTrue(notice.exists)
+        XCTAssertTrue(apply.isEnabled)
         apply.tap()
         XCTAssertTrue(app.staticTexts["Matches current settings"].waitForExistence(timeout: 5))
-        app.buttons["Done"].firstMatch.tap()
+        XCTAssertFalse(apply.isEnabled)
+        XCTAssertFalse(notice.exists)
+        capture("headphone-preset-applied")
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        let catalog = app.navigationBars["Headphone presets"]
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        if catalog.buttons["Close"].exists { catalog.buttons["Close"].tap() }
+        catalog.buttons.firstMatch.tap()
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
         browse.tap()
         let recent = app.buttons["presets.recent.Sennheiser HD 650.\(alternate)"]
         XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.isHittable)
+        capture("headphone-presets")
         recent.tap()
-        XCTAssertTrue(app.staticTexts[alternate].exists)
+        XCTAssertEqual(source.value as? String, alternate)
         XCTAssertTrue(app.staticTexts["Matches current settings"].exists)
     }
 
     func testPresetSelectionMovesBetweenRows() {
-        launch(demo: true, tab: "equalizer")
-        app.buttons["eq.presets"].tap()
+        openPresetsWithEQOff()
         app.buttons["Sound presets"].tap()
+        let notice = app.staticTexts["Selecting a preset will enable the equalizer."]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isHittable)
+        capture("sound-presets-eq-off")
         let acoustic = app.buttons["presets.factory.0"]
         let bass = app.buttons["presets.factory.1"]
         reveal(acoustic)
         acoustic.tap()
+        XCTAssertFalse(notice.exists)
         XCTAssertEqual(acoustic.value as? String, "Selected")
         reveal(bass)
         bass.tap()
         XCTAssertEqual(bass.value as? String, "Selected")
         XCTAssertNotEqual(acoustic.value as? String, "Selected")
         capture("preset-selection")
+    }
+
+    func testRememberedDeviceActionsShareStatusRow() {
+        launch(rememberedDevice: true)
+        let status = app.staticTexts["Not connected"]
+        let connect = app.buttons["device.connect"]
+        let change = app.buttons["device.change"]
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        capture("device-remembered-default")
+        XCTAssertEqual(connect.frame.midY, status.frame.midY, accuracy: 1)
+        XCTAssertLessThan(status.frame.maxX, connect.frame.minX)
+        XCTAssertEqual(change.label, "Change device")
+        let font = UIFont.preferredFont(forTextStyle: .subheadline)
+        XCTAssertGreaterThanOrEqual(connect.frame.width, floor(("Connect" as NSString).size(withAttributes: [.font: font]).width))
+        XCTAssertLessThan(change.frame.width, ("Change device" as NSString).size(withAttributes: [.font: font]).width)
+        XCTAssertEqual(connect.frame.midY, change.frame.midY, accuracy: 1)
+        XCTAssertLessThan(connect.frame.maxX, change.frame.minX)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "iPhone Control Center")).firstMatch.exists)
+    }
+
+    func testRememberedDeviceConnectionActionsFit() {
+        let size = UIContentSizeCategory.extraExtraExtraLarge
+        launch(textSize: size, rememberedDevice: true)
+        let font = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: UITraitCollection(preferredContentSizeCategory: size))
+        let connect = app.buttons["device.connect"]
+        let change = app.buttons["device.change"]
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        capture("device-remembered")
+        XCTAssertGreaterThanOrEqual(connect.frame.minY, app.staticTexts["Not connected"].frame.maxY)
+        XCTAssertEqual(connect.frame.minX, app.staticTexts["EarStudio"].frame.minX, accuracy: 1)
+        for button in [connect, change] {
+            XCTAssertTrue(button.isHittable)
+            let width = (button.label as NSString).size(withAttributes: [.font: font]).width
+            XCTAssertGreaterThanOrEqual(button.frame.width, floor(width), "Keep the whole label on one line.")
+        }
     }
 
     func testDisconnectedControlsRequireConnection() {
@@ -174,7 +277,7 @@ final class IPhoneLayoutTests: XCTestCase {
     }
 
     func testLargestAccessibilityTextStillAllowsBandAndSettingsNavigation() {
-        launch(demo: true, tab: "equalizer", accessibilityText: true)
+        launch(demo: true, tab: "equalizer", textSize: .accessibilityExtraExtraExtraLarge)
         XCTAssertTrue(app.switches["eq.enabled"].waitForExistence(timeout: 5))
         capture("equalizer-accessibility-text-top")
         let first = app.sliders["eq.band.0"]
@@ -202,11 +305,13 @@ final class IPhoneLayoutTests: XCTestCase {
         capture("device-accessibility-text")
     }
 
-    private func launch(demo: Bool = false, tab: String = "device", accessibilityText: Bool = false) {
+    private func launch(demo: Bool = false, tab: String = "device",
+                        textSize: UIContentSizeCategory? = nil, rememberedDevice: Bool = false) {
         app.launchArguments = ["--ui-testing", "--screenshot-tab=\(tab)"]
         if demo { app.launchArguments.append("--demo") }
-        if accessibilityText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        if rememberedDevice { app.launchArguments.append("--remembered-device") }
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize.rawValue]
         }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Device"].waitForExistence(timeout: 10))

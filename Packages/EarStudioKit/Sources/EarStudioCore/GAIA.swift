@@ -229,7 +229,13 @@ package struct CommandQueue {
 
     package mutating func enqueue(_ item: Item) {
         if let key = item.key, let index = pending.firstIndex(where: { $0.key == key }) {
-            pending[index] = item
+            // A newer preset may have queued more settings since the first enable.
+            if item.command == .eqEnabled && item.payload == [1] {
+                pending.remove(at: index)
+                pending.append(item)
+            } else {
+                pending[index] = item
+            }
         } else { pending.append(item) }
     }
     package mutating func next() -> Item? {

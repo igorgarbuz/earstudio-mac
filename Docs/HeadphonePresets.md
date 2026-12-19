@@ -1,8 +1,16 @@
 # Headphone preset catalog
 
-Both apps ship the same offline catalog. Equalizer → Presets → Headphone presets opens model search. Search ignores case, spacing and punctuation, and puts exact model names and numbers first. Choose the correct variant, including pad, revision or ANC mode. The recommended measurement opens by default when available. For models with multiple sources, **Other measurements** lets you preview alternatives. Tap **Apply preset** to use the displayed curve. **Recently used** keeps up to five confirmed selections on this iPhone or Mac and reopens the exact measurement. Source names include the measurement rig or category where available. To keep personal adjustments, edit the bands and save the current settings as a personal preset.
+Both apps ship the same offline catalog. Equalizer → Presets → Headphone presets opens model search. Search ignores case, spacing and punctuation, and puts exact model names and numbers first. Choose the correct variant, including pad, revision or ANC mode. Source names include the measurement rig or category where available.
 
-Applying writes the preamp and ten band gains together, followed by narrow Q on firmware 1.4.3 or later. The session verifies each write using EQ readback. On earlier firmware only the gains and preamp can be confirmed. Headroom, analog compensation and EQ bypass are preserved. Turn EQ on to hear the correction. If the connection drops during application, reconnect, inspect the current settings and apply again if needed.
+For models with a single measurement, the source is read-only. For models with several measurements, the list marks AutoEq’s recommendation when available and the preset opens with that source selected by default.
+
+Choose **Source** to preview another measurement when available. On Mac, press Command-F in the catalog to focus search. The preview shows the preamp and intended band width below the curve. Choose **Apply** in the top right to send the displayed correction to the device. The screen stays open for comparison. If the settings already match, **Apply** turns on a bypassed equalizer and is disabled when EQ is already on. Going back without applying leaves the device unchanged. On Mac, use Command-[ to return to the catalog or Escape to close the sheet.
+
+**Recently used** keeps up to five confirmed selections on this iPhone or Mac and reopens the exact measurement. To keep personal adjustments, edit the bands and save the current settings as a personal preset.
+
+Applying writes the preamp and ten band gains together, followed by narrow Q on firmware 1.4.3 or later. The session verifies each write using EQ readback. On earlier firmware only the gains and preamp can be confirmed. Headphone corrections preserve headroom and analog compensation.
+
+Applying a headphone, sound or saved preset turns on EQ after the device confirms the preset settings. Previewing, saving or importing presets leaves EQ unchanged. You can bypass EQ again at any time. If the connection drops during application, reconnect, inspect the current settings and apply again if needed.
 
 **Sound presets** groups the 22 built-in curves such as Rock, Pop and Vocal Booster. Applying one replaces the current headphone correction. Up to five personal presets appear directly under **Your presets**. Larger libraries open in their own list or menu.
 

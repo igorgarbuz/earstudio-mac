@@ -52,10 +52,9 @@ struct PhoneEqualizerView: View {
             }
             .disabled(!session.available(.eq, .band))
             Section {
-                Picker("Band width", selection: Binding(get: { session.state.q }, set: { session.setQ($0) })) {
-                    Text("Wide").tag(2896)
-                    Text("Narrow").tag(5791)
-                }.disabled(!session.available(.eq, .q))
+                BandWidthPicker(selection: Binding(get: { session.state.q }, set: session.setQ))
+                    .disabled(!session.available(.eq, .q))
+                    .accessibilityIdentifier("eq.bandWidth")
                 Picker("Headroom", selection: Binding(get: { session.state.headroom }, set: {
                     session.setHeadroom($0, compensation: session.state.analogCompensation)
                 })) {
@@ -110,7 +109,6 @@ struct PhoneEqualizerView: View {
 
 struct PhonePresetsView: View {
     @EnvironmentObject private var model: IOSStudioModel
-    @State private var showingHeadphones = false
     @State private var showingSave = false
     @State private var presetName = ""
     @State private var showingImport = false
@@ -141,7 +139,7 @@ struct PhonePresetsView: View {
             .accessibilityValue(session.isSelected(preset) ? "Selected" : "")
             .accessibilityAddTraits(session.isSelected(preset) ? .isSelected : [])
             .accessibilityIdentifier("presets.saved.\(preset.id)")
-            .disabled(!session.available(.eq, .allGains))
+            .disabled(!session.canApplyPreset)
             .swipeActions {
                 Button("Delete", role: .destructive) { session.deletePreset(preset.id) }
                     .tint(.red)
@@ -153,7 +151,9 @@ struct PhonePresetsView: View {
         List {
             SessionMessageSection()
             Section {
-                Button { showingHeadphones = true } label: { Label("Headphone presets", systemImage: "headphones") }
+                NavigationLink {
+                    HeadphonePresetBrowser(session: session)
+                } label: { Label("Headphone presets", systemImage: "headphones") }
                 NavigationLink {
                     SoundPresetsView(session: session)
                 } label: { Label("Sound presets", systemImage: "slider.horizontal.3") }
@@ -185,7 +185,6 @@ struct PhonePresetsView: View {
                 Text("Presets are saved on this iPhone. Import JSON or an exported Android preferences XML file. Importing does not change your device.")
             }
         }
-        .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Save preset", isPresented: $showingSave) {
