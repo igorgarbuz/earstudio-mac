@@ -95,15 +95,13 @@ final class IPhoneLayoutTests: XCTestCase {
         XCTAssertFalse(apply.isEnabled)
         XCTAssertFalse(notice.exists)
         capture("headphone-preset-applied")
-        app.navigationBars["Sennheiser HD 650"].buttons["BackButton"].tap()
-        let catalog = app.navigationBars["Headphone presets"]
-        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
-        // Returning from a search result can restore search before Back is available.
-        let closeSearch = catalog.buttons["Close"]
+        navigateBack(from: "Sennheiser HD 650", to: "Headphone presets")
+        // Restored search can replace Back with Close or Cancel depending on iOS.
+        let closeSearch = app.buttons.matching(NSPredicate(
+            format: "label IN %@", ["Close", "Cancel"]
+        )).firstMatch
         if closeSearch.waitForExistence(timeout: 5) { closeSearch.tap() }
-        let back = catalog.buttons["BackButton"]
-        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        back.tap()
+        navigateBack(from: "Headphone presets", to: "Presets")
         XCTAssertTrue(browse.waitForExistence(timeout: 5))
         browse.tap()
         let recent = app.buttons["presets.recent.Sennheiser HD 650.\(alternate)"]
@@ -307,6 +305,16 @@ final class IPhoneLayoutTests: XCTestCase {
         reveal(connect, direction: .down)
         assertControlFits(connect)
         capture("device-accessibility-text")
+    }
+
+    private func navigateBack(from title: String, to previousTitle: String) {
+        // Some runtimes expose only the previous screen's title, without an identifier.
+        let back = app.navigationBars[title].buttons.matching(NSPredicate(
+            format: "identifier == 'BackButton' OR label == %@ OR label == 'Back'", previousTitle
+        )).firstMatch
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        back.tap()
+        XCTAssertTrue(app.navigationBars[previousTitle].waitForExistence(timeout: 5))
     }
 
     private func launch(demo: Bool = false, tab: String = "device",
