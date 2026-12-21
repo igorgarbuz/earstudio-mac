@@ -95,11 +95,15 @@ final class IPhoneLayoutTests: XCTestCase {
         XCTAssertFalse(apply.isEnabled)
         XCTAssertFalse(notice.exists)
         capture("headphone-preset-applied")
-        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        app.navigationBars["Sennheiser HD 650"].buttons["BackButton"].tap()
         let catalog = app.navigationBars["Headphone presets"]
         XCTAssertTrue(catalog.waitForExistence(timeout: 5))
-        if catalog.buttons["Close"].exists { catalog.buttons["Close"].tap() }
-        catalog.buttons.firstMatch.tap()
+        // Returning from a search result can restore search before Back is available.
+        let closeSearch = catalog.buttons["Close"]
+        if closeSearch.waitForExistence(timeout: 5) { closeSearch.tap() }
+        let back = catalog.buttons["BackButton"]
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        back.tap()
         XCTAssertTrue(browse.waitForExistence(timeout: 5))
         browse.tap()
         let recent = app.buttons["presets.recent.Sennheiser HD 650.\(alternate)"]
