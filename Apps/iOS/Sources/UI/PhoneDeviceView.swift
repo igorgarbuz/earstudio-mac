@@ -51,7 +51,6 @@ struct PhoneDeviceView: View {
                     }
                 }.padding(.top, 8)
             }
-            SessionMessageSection()
             Section("Analog volume") {
                 PhoneSlider(title: "Headphone volume", value: session.doubleBinding(\.volume, .volume, range: -60...6), range: -60...6, identifier: "device.volume")
                     .disabled(!session.available(.audio, .volume))
@@ -73,6 +72,7 @@ struct PhoneDeviceView: View {
                 }
             }
         }
+        .overlay(alignment: .top) { SessionMessageBanner() }
         .navigationTitle("ES100 Control")
         .sheet(isPresented: $model.showDevicePicker, onDismiss: { model.stopDiscovery() }) { PhoneConnectionSheet() }
         .accessibilityIdentifier("screen.device")

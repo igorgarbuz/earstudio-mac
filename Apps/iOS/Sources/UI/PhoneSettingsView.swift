@@ -7,7 +7,6 @@ struct PhoneSettingsView: View {
     @EnvironmentObject private var model: IOSStudioModel
     var body: some View {
         List {
-            SessionMessageSection()
             if !model.session.canEdit {
                 Section {
                     Text("Connect to EarStudio to edit settings. Unsupported firmware options stay unavailable.")
@@ -29,6 +28,7 @@ struct PhoneSettingsView: View {
                     .frame(minHeight: 44).accessibilityIdentifier("settings.diagnostics")
             }
         }
+        .overlay(alignment: .top) { SessionMessageBanner() }
         .navigationTitle("Settings")
         .accessibilityIdentifier("screen.settings")
     }
@@ -39,7 +39,6 @@ private struct PhoneSoundSettings: View {
     private var s: DeviceSession { model.session }
     var body: some View {
         List {
-            SessionMessageSection()
             Section {
                 Picker("Output mode", selection: Binding(get: { s.state.outputMode }, set: { s.setOutput($0) })) {
                     Text("3.5 mm · 1× current").tag(0)
@@ -69,10 +68,12 @@ private struct PhoneSoundSettings: View {
                 Text("Crossfeed blends a little of each channel into the other. Set crossfeed or DCT to zero to turn that processing off.")
             }
             Section("Channel trim") {
-                PhoneSlider(title: "Left", value: Binding(get: { s.state.leftTrim }, set: { s.setTrim(left: $0, right: s.state.rightTrim) }), range: -6...0, step: 0.05)
-                PhoneSlider(title: "Right", value: Binding(get: { s.state.rightTrim }, set: { s.setTrim(left: s.state.leftTrim, right: $0) }), range: -6...0, step: 0.05)
+                PhoneSlider(title: "Left", value: Binding(get: { s.state.leftTrim }, set: { s.setTrim(left: $0, right: s.state.rightTrim) }), range: DeviceState.trimRange, step: DeviceState.trimStep)
+                PhoneSlider(title: "Right", value: Binding(get: { s.state.rightTrim }, set: { s.setTrim(left: s.state.leftTrim, right: $0) }), range: DeviceState.trimRange, step: DeviceState.trimStep)
             }.disabled(!s.available(.info, .trim))
-        }.navigationTitle("Output & sound").navigationBarTitleDisplayMode(.inline)
+        }
+        .overlay(alignment: .top) { SessionMessageBanner() }
+        .navigationTitle("Output & sound").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -81,7 +82,6 @@ private struct PhoneInputSettings: View {
     private var s: DeviceSession { model.session }
     var body: some View {
         List {
-            SessionMessageSection()
             Section {
                 codec("AAC", path: \.aac)
                 codec("aptX", path: \.aptx)
@@ -108,7 +108,9 @@ private struct PhoneInputSettings: View {
                 Toggle("Bluetooth", isOn: Binding(get: { s.state.jitterBluetooth }, set: { s.setJitter(usb: s.state.jitterUSB, bluetooth: $0) }))
                 Toggle("USB", isOn: Binding(get: { s.state.jitterUSB }, set: { s.setJitter(usb: $0, bluetooth: s.state.jitterBluetooth) }))
             }.disabled(!s.available(.audio, .jitter))
-        }.navigationTitle("Inputs & codecs").navigationBarTitleDisplayMode(.inline)
+        }
+        .overlay(alignment: .top) { SessionMessageBanner() }
+        .navigationTitle("Inputs & codecs").navigationBarTitleDisplayMode(.inline)
     }
     private func codec(_ title: String, path: KeyPath<DeviceState, Bool>) -> some View {
         Toggle(title, isOn: Binding(get: { s.state[keyPath: path] }, set: { value in
@@ -124,7 +126,6 @@ private struct PhoneAmbientSettings: View {
     private var s: DeviceSession { model.session }
     var body: some View {
         List {
-            SessionMessageSection()
             Section {
                 Toggle("Ambient mode", isOn: s.boolBinding(\.ambient, .ambient)).disabled(!s.available(.audio, .ambient))
                 PhoneIntegerSlider(title: "Ambient mix", value: s.intBinding(\.ambientRatio, .ambientRatio, range: 0...100), range: 0...100, unit: "%")
@@ -144,7 +145,9 @@ private struct PhoneAmbientSettings: View {
                     Text("HFP 1.7").tag(0); Text("HFP 1.5 (compatibility)").tag(1)
                 }.pickerStyle(.navigationLink).disabled(!s.available(.info, .hfp))
             } header: { Text("Voice calls") } footer: { Text("Loopback lets you hear your microphone during calls. Restart ES100 after changing the hands-free profile.") }
-        }.navigationTitle("Ambient & calls").navigationBarTitleDisplayMode(.inline)
+        }
+        .overlay(alignment: .top) { SessionMessageBanner() }
+        .navigationTitle("Ambient & calls").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -175,7 +178,6 @@ private struct PhonePowerSettings: View {
     private var s: DeviceSession { model.session }
     var body: some View {
         List {
-            SessionMessageSection()
             Section {
                 PhoneReadout(title: "Battery", value: s.state.loaded.contains(.battery) ? "\(s.state.battery)%" : "—")
                 PhoneReadout(title: "Voltage", value: s.state.millivolts > 0 ? String(format: "%.2f V", Double(s.state.millivolts) / 1000) : "—")
@@ -200,7 +202,9 @@ private struct PhonePowerSettings: View {
                 PhoneSlider(title: "Notification volume", value: s.doubleBinding(\.toneVolume, .toneVolume, range: -60...0), range: -60...0)
                     .disabled(!s.available(.device, .toneVolume))
             }
-        }.navigationTitle("Power & device").navigationBarTitleDisplayMode(.inline)
+        }
+        .overlay(alignment: .top) { SessionMessageBanner() }
+        .navigationTitle("Power & device").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -215,7 +219,6 @@ private struct PhoneDiagnosticsView: View {
     }
     var body: some View {
         List {
-            SessionMessageSection()
             Section {
                 Text("An independent companion for EarStudio ES100 and ES100 MK2.")
                 Text("Firmware flashing and factory reset are not included. Audio settings live on the device; your preset library is stored on this iPhone.")
@@ -273,6 +276,7 @@ private struct PhoneDiagnosticsView: View {
                 Text("Use this if device authorization keeps failing. You will need to authorize the app again when connecting.")
             }
         }
+        .overlay(alignment: .top) { SessionMessageBanner() }
         .navigationTitle("Diagnostics & about").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Forget this device’s authorization?", isPresented: $confirmingForget, titleVisibility: .visible) {
             Button("Forget authorization", role: .destructive) { model.forgetAuthorization() }

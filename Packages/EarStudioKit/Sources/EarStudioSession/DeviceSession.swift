@@ -464,7 +464,13 @@ public final class DeviceSession: ObservableObject {
     }
     public func setTrim(left: Double, right: Double) {
         guard left.isFinite, right.isFinite else { return }
-        let left = min(0, max(-6, left)), right = min(0, max(-6, right))
+        func quantize(_ value: Double) -> Double {
+            let range = DeviceState.trimRange
+            let clamped = min(range.upperBound, max(range.lowerBound, value))
+            // ES100 rounds attenuation up, so signed dB values round down.
+            return (clamped / DeviceState.trimStep).rounded(.down) * DeviceState.trimStep
+        }
+        let left = quantize(left), right = quantize(right)
         change(.trim, payload: Wire.volume(left) + Wire.volume(right)) { $0.leftTrim = left; $0.rightTrim = right }
     }
     public func setJitter(usb: Bool, bluetooth: Bool) {
