@@ -206,7 +206,8 @@ final class AllControlsSynchronizationTests: XCTestCase {
             (.mute, [0], { $0.boolBinding(\.muted, .mute).wrappedValue = false }, { $0.muted = false }),
             (.toneVolume, [0xE1, 0x80], { $0.doubleBinding(\.toneVolume, .toneVolume, range: -60...0).wrappedValue = -30.5 }, { $0.toneVolume = -30.5 }),
             (.callMute, [0], { $0.boolBinding(\.callMuted, .callMute).wrappedValue = false }, { $0.callMuted = false }),
-            (.trim, [0xFF, 0x80, 0xFE, 0xC0], { $0.setTrim(left: -0.5, right: -1.25) }, { $0.leftTrim = -0.5; $0.rightTrim = -1.25 }),
+            (.trim, [0xFE, 0x80, 0xFE, 0x00], { $0.setTrim(left: -1.2, right: -1.6) }, { $0.leftTrim = -1.5; $0.rightTrim = -2 }),
+            (.trim, [0xFF, 0x80, 0xFA, 0x00], { $0.setTrim(left: -0.5, right: -7) }, { $0.leftTrim = -0.5; $0.rightTrim = -6 }),
             (.volumeLimit, [2, 0], { $0.doubleBinding(\.volumeLimit, .volumeLimit, range: -60...6).wrappedValue = 2 }, { $0.volumeLimit = 2 }),
             (.crossfeed, [6], { $0.intBinding(\.crossfeed, .crossfeed, range: 0...10).wrappedValue = 6 }, { $0.crossfeed = 6 }),
             (.oversampling, [1], { $0.intBinding(\.oversampling, .oversampling, range: 0...2).wrappedValue = 1 }, { $0.oversampling = 1 }),
@@ -314,11 +315,11 @@ final class AllControlsSynchronizationTests: XCTestCase {
         XCTAssertEqual(model.state.outputMode, original.outputMode)
     }
 
-    func testFactoryPresetsPreserveProcessingSettingsAndSavedLibrary() {
+    func testFactoryPresetsEnableEQAndPreserveOtherSettingsAndSavedLibrary() {
         // Rock, Flat and Bass Reducer cover mixed, zero and negative gains.
         for index in [16, 7, 2] {
             let link = AllControlsDevice()
-            link.replies[80]![1] = 0 // Keep EQ bypassed.
+            link.replies[80]![1] = 0 // Start with EQ bypassed.
             link.replies[80]![2] = 20 // Existing +2 dB preamp must reset to zero.
             link.replies[80]![13] = 2 // -12 dB headroom, compensation off.
             link.replies[80]![14] = 0x0B; link.replies[80]![15] = 0x50 // Wide Q.
@@ -326,15 +327,16 @@ final class AllControlsSynchronizationTests: XCTestCase {
             let saved = model.presets
             let preset = FactoryEQPreset.all[index]
             var expected = model.state
-            expected.preamp = 0; expected.bands = preset.bands
+            expected.preamp = 0; expected.bands = preset.bands; expected.eqEnabled = true
             let done = expectation(description: "Factory preset \(preset.name) read back")
             link.onQuery = { _ in done.fulfill() }
+            done.expectedFulfillmentCount = 2
             model.applyFactoryPreset(preset)
             wait(for: [done], timeout: 2)
             link.onQuery = nil
-            XCTAssertEqual(link.writes.map(\.id), [0x0144])
-            XCTAssertEqual(link.queries, [0x0050])
-            XCTAssertEqual(model.state, expected, "Factory presets change only preamp and bands")
+            XCTAssertEqual(link.writes.map(\.id), [0x0144, 0x0141])
+            XCTAssertEqual(link.queries, [0x0050, 0x0050])
+            XCTAssertEqual(model.state, expected)
             XCTAssertEqual(model.presets, saved)
             XCTAssertEqual(model.presetName, preset.name)
             XCTAssertEqual(model.pendingCount, 0)
@@ -398,6 +400,138 @@ final class AllControlsSynchronizationTests: XCTestCase {
         model.refresh()
         model.disconnect()
         XCTAssertEqual(model.refreshStatus, .failed)
+    }
+
+    func testHeadphoneSearchRanksExactModelAheadOfVariants() throws {
+        let catalog = try HeadphoneCatalog.bundled.get()
+        for query in ["HD650", "HD-650", "hd 650", "Sennheiser HD–650"] {
+            XCTAssertEqual(catalog.search(query).first?.name, "Sennheiser HD 650")
+        }
+        let variants = catalog.search("1more aero").map(\.name)
+        XCTAssertTrue(variants.contains("1MORE Aero (ANC Off)"))
+        XCTAssertTrue(variants.contains("1MORE Aero (ANC On)"))
+    }
+
+    func testRecentHeadphonesKeepExactSourcesAndOnlyConfirmedWrites() throws {
+        let catalog = try HeadphoneCatalog.bundled.get()
+        let model = try XCTUnwrap(catalog.search("hd650").first)
+        let suite = "HeadphoneRecents.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let link = AllControlsDevice()
+        let session = connectedModel(link, session: makeSession(defaults: defaults))
+        let alternate = model.profiles[1]
+        let success = expectation(description: "Gains and Q confirmed")
+        success.expectedFulfillmentCount = 2
+        link.onQuery = { _ in success.fulfill() }
+        session.applyHeadphoneProfile(alternate, for: model)
+        wait(for: [success], timeout: 3)
+        let rejected = expectation(description: "Ignored writes detected")
+        link.applyWrites = false
+        link.onQuery = { _ in rejected.fulfill() }
+        session.applyHeadphoneProfile(model.profiles[0], for: model)
+        wait(for: [rejected], timeout: 3)
+        XCTAssertEqual(session.recentHeadphones.map(\.source), [alternate.source])
+        XCTAssertEqual(makeSession(defaults: defaults).recentHeadphones, session.recentHeadphones)
+
+        let demo = makeSession(demo: true, defaults: defaults)
+        for profile in model.profiles.prefix(6) { demo.applyHeadphoneProfile(profile, for: model) }
+        demo.applyHeadphoneProfile(alternate, for: model)
+        XCTAssertEqual(demo.recentHeadphones.count, 5)
+        XCTAssertEqual(demo.recentHeadphones.first?.source, alternate.source)
+        XCTAssertEqual(Set(demo.recentHeadphones).count, 5)
+        XCTAssertEqual(makeSession(defaults: defaults).recentHeadphones, session.recentHeadphones)
+    }
+
+    func testHeadphoneProfilesApplyOnlySupportedSettingsAndWaitForReadback() throws {
+        let catalog = try HeadphoneCatalog.bundled.get()
+        let hd650 = try XCTUnwrap(catalog.models.first { $0.name == "Sennheiser HD 650" })
+        let profile = try XCTUnwrap(hd650.profiles.first)
+        XCTAssertTrue(profile.recommended)
+        XCTAssertGreaterThan(hd650.profiles.count, 1)
+        XCTAssertEqual(profile.preamp, -7.4)
+        XCTAssertTrue(catalog.models.allSatisfy { !$0.profiles.isEmpty && $0.profiles.allSatisfy(\.isRepresentable) })
+
+        for legacy in [false, true] {
+            let link = AllControlsDevice()
+            link.replies[80]![1] = 0
+            if legacy {
+                link.replies[0]![6...8] = [1, 3, 1]
+                link.replies[1] = Array(link.replies[1]!.prefix(8))
+                link.replies[80] = Array(link.replies[80]!.prefix(13))
+            }
+            let session = connectedModel(link)
+            defer { session.disconnect() }
+            let original = session.state
+            let done = expectation(description: "Profile read back")
+            done.expectedFulfillmentCount = legacy ? 2 : 3
+            link.onQuery = { _ in done.fulfill() }
+            session.applyHeadphoneProfile(profile, for: hd650)
+            XCTAssertTrue(session.recentHeadphones.isEmpty)
+            XCTAssertFalse(session.matchesHeadphoneProfile(profile))
+            wait(for: [done], timeout: 3)
+            link.onQuery = nil
+            XCTAssertEqual(link.writes.map(\.id), legacy ? [0x0144, 0x0141] : [0x0144, 0x0146, 0x0141])
+            XCTAssertEqual(link.writes.first?.payload, ([profile.preamp] + profile.bands).map(Wire.gain))
+            XCTAssertTrue(session.matchesHeadphoneProfile(profile))
+            XCTAssertEqual(session.recentHeadphones.first?.source, profile.source)
+            // AutoEq publishes identical corrections for the HD 650 and HD 6XX.
+            if !legacy { XCTAssertEqual(session.presetName, "Matching presets") }
+            XCTAssertEqual(session.state.headroom, original.headroom)
+            XCTAssertEqual(session.state.analogCompensation, original.analogCompensation)
+            XCTAssertTrue(session.state.eqEnabled)
+        }
+    }
+
+    func testRejectedCurveLeavesEQBypassed() {
+        let link = AllControlsDevice()
+        link.replies[80]![1] = 0
+        link.applyWrites = false
+        let session = connectedModel(link)
+        defer { session.disconnect() }
+        let done = expectation(description: "Rejected curve")
+        link.onQuery = { _ in done.fulfill() }
+        session.applyFactoryPreset(FactoryEQPreset.all[16])
+        wait(for: [done], timeout: 2)
+        XCTAssertEqual(link.writes.map(\.id), [0x0144])
+        XCTAssertFalse(session.state.eqEnabled)
+        XCTAssertEqual(session.pendingCount, 0)
+        XCTAssertNotNil(session.message)
+    }
+
+    func testMatchingHeadphoneProfileOnlyEnablesBypassedEQ() throws {
+        let model = try XCTUnwrap(HeadphoneCatalog.bundled.get().search("hd650").first)
+        let profile = try XCTUnwrap(model.profiles.first)
+        let link = AllControlsDevice()
+        link.replies[80]![1] = 0
+        link.replies[80]![2...12] = ArraySlice(([profile.preamp] + profile.bands).map(Wire.gain))
+        link.replies[80]![14...15] = ArraySlice(Wire.u16(UInt16(HeadphoneProfile.narrowQ)))
+        let session = connectedModel(link)
+        defer { session.disconnect() }
+        XCTAssertTrue(session.matchesHeadphoneProfile(profile))
+        let done = expectation(description: "EQ enabled")
+        link.onQuery = { _ in done.fulfill() }
+        session.applyHeadphoneProfile(profile, for: model)
+        wait(for: [done], timeout: 2)
+        XCTAssertEqual(link.writes.map(\.id), [0x0141])
+        XCTAssertTrue(session.state.eqEnabled)
+        XCTAssertEqual(session.recentHeadphones.first?.source, profile.source)
+    }
+
+    func testRapidPresetChangeEnablesEQAfterLastPresetSettings() {
+        let link = AllControlsDevice()
+        link.replies[80]![1] = 0
+        let session = connectedModel(link)
+        defer { session.disconnect() }
+        let done = expectation(description: "Preset and activation confirmed")
+        done.expectedFulfillmentCount = 4
+        link.onQuery = { _ in done.fulfill() }
+        session.applyFactoryPreset(FactoryEQPreset.all[16])
+        session.applyPreset(.flat)
+        wait(for: [done], timeout: 3)
+        XCTAssertEqual(link.writes.map(\.id), [0x0144, 0x0146, 0x0145, 0x0141])
+        XCTAssertTrue(session.state.eqEnabled)
+        XCTAssertTrue(session.isSelected(EQPreset.flat))
     }
 
     func testPresetGainsQAndHeadroomAreSerializedAndReadBack() {

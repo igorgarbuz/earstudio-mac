@@ -25,7 +25,7 @@ record uses bundle ID `com.igor.earstudio-companion.ios`.
 ## Listing draft
 
 - Name: ES100 Control (subject to availability)
-- Subtitle: Bluetooth DAC controller
+- Subtitle: Bluetooth DAC Companion
 - Category: Music
 - Support: https://github.com/igorgarbuz/earstudio-mac/blob/main/Docs/Support.md
 - Privacy policy: publish `Docs/Privacy.md`, then use its public URL.

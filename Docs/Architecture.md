@@ -31,7 +31,9 @@ Docs/                          protocol evidence, architecture and release notes
 ## Dependency rules
 
 - `EarStudioCore` uses Foundation and owns protocol/state/preset types. It has no
-  UI, Bluetooth framework, bundle lookup or app-global persistence dependencies.
+  UI, Bluetooth framework or app-global persistence dependencies. It loads the
+  fixed-band AutoEq catalog from its own SwiftPM resource bundle. Both platforms
+  share the catalog browser in EarStudioUI and the verified apply path in EarStudioSession.
 - `EarStudioSession` depends on Core and Combine. It owns authentication, firmware
   gates, command coalescing, readback confirmation, rollback, presets and demo
   state. It receives a preset store and token operations from its host.

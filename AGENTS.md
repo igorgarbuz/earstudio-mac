@@ -28,7 +28,9 @@
   release notes. Respect a user-selected version unless it conflicts with a
   published release.
 - Update `MARKETING_VERSION` in `Apps/<platform>/Configuration/App.xcconfig`.
-  Keep macOS and iOS versions independent. Tooling/docs PRs need no version bump;
+  Align major and minor versions for shared macOS and iOS feature releases.
+  Keep platform-specific patch releases and build counters independent.
+  Tooling/docs PRs need no version bump;
   distributed app-code changes do. An unchanged app may retain its version when
   repairing notarization or packaging; disclose asset replacement in the notes.
 - Set the `CURRENT_PROJECT_VERSION` floor at least as high as the last distributed

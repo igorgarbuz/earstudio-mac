@@ -242,6 +242,12 @@
 			path = "test_build_metadata.py";
 			sourceTree = "<group>";
 		};
+		ECE988CF7E4D30BB4BBB279D = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.script.python";
+			path = "test_headphone_catalog.py";
+			sourceTree = "<group>";
+		};
 		0E4D6ECE404AB50FC31DE6B7 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "text.script.python";
@@ -253,6 +259,7 @@
 			children = (
 				"8C62697F74151F2F921FBF65",
 				"B8F51E1A77172D7478285BE3",
+				"ECE988CF7E4D30BB4BBB279D",
 				"0E4D6ECE404AB50FC31DE6B7",
 			);
 			path = "tests";
@@ -348,6 +355,12 @@
 			path = "regenerate-projects.sh";
 			sourceTree = "<group>";
 		};
+		3407D1CCBE83BA912F6F7974 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.script.python";
+			path = "update-headphone-catalog.py";
+			sourceTree = "<group>";
+		};
 		627C0840A5A4CABED4844BD2 = {
 			isa = "PBXGroup";
 			children = (
@@ -367,6 +380,7 @@
 				"618F46E4AD93BE6AC9B5B884",
 				"5D20321381D3D70B12679CF1",
 				"F003D37FCA77DD56D8CEB5BB",
+				"3407D1CCBE83BA912F6F7974",
 			);
 			path = "Tools";
 			sourceTree = "<group>";

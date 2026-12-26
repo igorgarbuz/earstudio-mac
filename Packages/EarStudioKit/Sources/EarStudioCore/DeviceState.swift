@@ -24,6 +24,9 @@ public struct DeviceState: Equatable {
     public var muted = false
     public var callMuted = false
     public var toneVolume = -24.0
+    public static let trimRange = -6.0...0.0
+    public static let trimStep = 0.5
+
     public var leftTrim = 0.0
     public var rightTrim = 0.0
     public var volumeLimit = 0.0

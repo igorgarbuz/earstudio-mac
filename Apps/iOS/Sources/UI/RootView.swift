@@ -31,19 +31,27 @@ struct RootView: View {
     }
 }
 
-struct SessionMessageSection: View {
+struct SessionMessageBanner: View {
     @EnvironmentObject private var model: IOSStudioModel
+
     var body: some View {
         if let message = model.session.message {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(message, systemImage: "info.circle")
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Dismiss") { model.session.message = nil }
-                        .frame(minHeight: 44)
+            HStack(alignment: .top, spacing: 8) {
+                Label(message, systemImage: "info.circle")
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12)
+                Button { model.session.message = nil } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .frame(width: 44, height: 44)
                 }
+                .accessibilityLabel("Dismiss message")
             }
+            .padding(.leading, 16)
+            .padding(.trailing, 4)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal)
+            .padding(.top, 4)
         }
     }
 }

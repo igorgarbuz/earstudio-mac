@@ -27,6 +27,8 @@ if ! xcodebuild -project "$project_root/EarStudioiOS.xcodeproj" -scheme EarStudi
     -configuration "$configuration" -destination "$destination" \
     -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO \
     "${action_args[@]}" >"$log_path" 2>&1; then
+    # UI test failures can scroll out of the log tail before the suite finishes.
+    grep -E 'error:|Test Case .* failed' "$log_path" | tail -n 30 >&2 || true
     tail -n 90 "$log_path" >&2
     printf '\nFull log: %s\n' "$log_path" >&2
     exit 1

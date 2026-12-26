@@ -92,8 +92,8 @@ struct SoundView: View {
             }
             Panel(title: "Channel trim") {
                 HStack(spacing: 35) {
-                    ValueSlider(title: "Left", value: Binding(get: { model.state.leftTrim }, set: { model.setTrim(left: $0, right: model.state.rightTrim) }), range: -6...0, step: 0.05)
-                    ValueSlider(title: "Right", value: Binding(get: { model.state.rightTrim }, set: { model.setTrim(left: model.state.leftTrim, right: $0) }), range: -6...0, step: 0.05)
+                    ValueSlider(title: "Left", value: Binding(get: { model.state.leftTrim }, set: { model.setTrim(left: $0, right: model.state.rightTrim) }), range: DeviceState.trimRange, step: DeviceState.trimStep)
+                    ValueSlider(title: "Right", value: Binding(get: { model.state.rightTrim }, set: { model.setTrim(left: model.state.leftTrim, right: $0) }), range: DeviceState.trimRange, step: DeviceState.trimStep)
                 }.disabled(!model.available(.info, .trim))
             }
         }

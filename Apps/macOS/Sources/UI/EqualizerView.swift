@@ -4,6 +4,8 @@ import SwiftUI
 
 struct EqualizerView: View {
     @EnvironmentObject var model: StudioModel
+    @State private var showingHeadphones = false
+    @State private var showingSounds = false
     @State private var saving = false
     @State private var newName = ""
     var body: some View {
@@ -13,34 +15,16 @@ struct EqualizerView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("10-BAND EQUALIZER").sectionCaption()
                         Text(model.presetName).font(.system(size: 18, weight: .medium))
+                            .lineLimit(1).truncationMode(.middle).help(model.presetName)
                     }
                     Spacer()
                     Menu {
-                        Section("Factory presets") {
-                            ForEach(FactoryEQPreset.all) { preset in
-                                Button { model.applyFactoryPreset(preset) } label: {
-                                    HStack {
-                                        Text(preset.name)
-                                        if model.session.isSelected(preset) { Image(systemName: "checkmark") }
-                                    }
-                                }
-                                .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
-                                .disabled(!model.available(.eq, .allGains))
-                            }
-                        }
-                        if !model.presets.isEmpty {
-                            Section("Saved presets") {
-                                ForEach(model.presets) { preset in
-                                    Button { model.applyPreset(preset) } label: {
-                                        HStack {
-                                            Text(preset.name)
-                                            if model.session.isSelected(preset) { Image(systemName: "checkmark") }
-                                        }
-                                    }
-                                    .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
-                                    .disabled(!model.available(.eq, .allGains))
-                                }
-                            }
+                        Button("Headphone presets…") { showingHeadphones = true }
+                        Button("Sound presets…") { showingSounds = true }
+                        if model.presets.count > EQPreset.inlineDisplayLimit {
+                            Menu("Your presets") { savedPresetButtons }
+                        } else if !model.presets.isEmpty {
+                            Section("Your presets") { savedPresetButtons }
                         }
                         Divider()
                         Button("Save current as preset…") { newName = ""; saving = true }.disabled(!model.available(.eq))
@@ -78,11 +62,10 @@ struct EqualizerView: View {
                         .disabled(!model.available(.eq, .preamp))
                     HStack { Text("−12 dB"); Spacer(); Text("+12 dB") }.font(.system(size: 9)).foregroundStyle(StudioTheme.secondary)
                 }
-                Panel(title: "Filter width", subtitle: model.state.supportsQ ? "The original EarStudio Q options" : "Requires firmware 1.4.3 or newer") {
-                    Picker("Filter width", selection: Binding(get: { model.state.q }, set: model.setQ)) {
-                        Text("Wide · 0.7071").tag(2896)
-                        Text("Narrow · 1.4142").tag(5791)
-                    }.pickerStyle(.segmented).labelsHidden().disabled(!model.available(.eq, .q) || !model.state.supportsQ)
+                Panel(title: "Band width", subtitle: model.state.supportsQ ? "The original EarStudio Q options" : "Requires firmware 1.4.3 or newer") {
+                    BandWidthPicker(selection: Binding(get: { model.state.q }, set: model.setQ))
+                        .pickerStyle(.segmented).labelsHidden()
+                        .disabled(!model.available(.eq, .q) || !model.state.supportsQ)
                     Text("Fixed center frequencies, adjustable gain and Q.").font(.system(size: 10)).foregroundStyle(StudioTheme.secondary)
                 }
             }
@@ -96,6 +79,8 @@ struct EqualizerView: View {
                 }.disabled(!model.available(.eq, .headroom) || !model.state.supportsHeadroom)
             }
         }
+        .sheet(isPresented: $showingHeadphones) { HeadphonePresetBrowser(session: model.session) }
+        .sheet(isPresented: $showingSounds) { SoundPresetsView(session: model.session) }
         .sheet(isPresented: $saving) {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Save EQ preset").font(.title2.weight(.semibold))
@@ -105,6 +90,19 @@ struct EqualizerView: View {
             }.padding(28).frame(width: 410).background(StudioTheme.background)
         }
     }
+    private var savedPresetButtons: some View {
+        ForEach(model.presets) { preset in
+            Button { model.applyPreset(preset) } label: {
+                HStack {
+                    Text(preset.name)
+                    if model.session.isSelected(preset) { Image(systemName: "checkmark") }
+                }
+            }
+            .accessibilityValue(model.session.isSelected(preset) ? "Matches current settings" : "")
+            .disabled(!model.session.canApplyPreset)
+        }
+    }
+
     private func save() {
         guard !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         model.savePreset(name: newName); saving = false

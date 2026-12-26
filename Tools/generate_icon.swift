@@ -24,7 +24,7 @@ for size in (isIOS ? [1024] : [16, 32, 128, 256, 512]) {
         // Shared D — Muted green palette, approved for both platforms.
         let backgroundTop = NSColor(calibratedRed: 0.178432375, green: 0.186932375, blue: 0.180557375, alpha: 1)
         let backgroundBottom = NSColor(calibratedRed: 0.059319975, green: 0.063569975, blue: 0.061444975, alpha: 1)
-        NSGradient(starting: backgroundTop, ending: backgroundBottom)!.draw(in: outline, angle: -70)
+        NSGradient(starting: backgroundTop, ending: backgroundBottom)!.draw(in: outline, angle: -90)
         if !isIOS {
             NSColor.white.withAlphaComponent(0.12).setStroke(); outline.lineWidth = 3; outline.stroke()
         }

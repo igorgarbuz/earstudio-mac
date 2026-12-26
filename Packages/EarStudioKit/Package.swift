@@ -14,7 +14,7 @@ let package = Package(
         .library(name: "EarStudioAssets", targets: ["EarStudioAssets"])
     ],
     targets: [
-        .target(name: "EarStudioCore"),
+        .target(name: "EarStudioCore", resources: [.process("Resources")]),
         .target(name: "EarStudioSession", dependencies: ["EarStudioCore"]),
         .target(name: "EarStudioAssets", resources: [.process("Resources")]),
         .target(name: "EarStudioUI", dependencies: ["EarStudioCore", "EarStudioSession", "EarStudioAssets"]),

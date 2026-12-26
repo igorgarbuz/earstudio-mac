@@ -31,6 +31,32 @@ final class ConnectionLifecycleTests: XCTestCase {
         withExtendedLifetime(observation) {}
     }
 
+    func testMacPresetChangesEnableEQAndRespectBandWidth() throws {
+        let model = StudioModel(demo: true)
+        defer { model.disconnect() }
+        let enabled = model.boolBinding(\.eqEnabled, .eqEnabled)
+        enabled.wrappedValue = false
+        model.setQ(2896)
+        model.applyFactoryPreset(FactoryEQPreset.all[1])
+        XCTAssertTrue(model.state.eqEnabled)
+        XCTAssertEqual(model.state.q, 2896)
+
+        enabled.wrappedValue = false
+        let headphones = try XCTUnwrap(HeadphoneCatalog.bundled.get().search("hd650").first)
+        let profile = try XCTUnwrap(headphones.profiles.first)
+        XCTAssertFalse(model.state.eqEnabled)
+        model.session.applyHeadphoneProfile(profile, for: headphones)
+        XCTAssertTrue(model.state.eqEnabled)
+        XCTAssertEqual(model.state.q, HeadphoneProfile.narrowQ)
+        XCTAssertTrue(model.session.matchesHeadphoneProfile(profile))
+        XCTAssertEqual(model.session.recentHeadphones.first?.source, profile.source)
+
+        enabled.wrappedValue = false
+        model.session.applyHeadphoneProfile(profile, for: headphones)
+        XCTAssertTrue(model.state.eqEnabled)
+        XCTAssertTrue(model.session.matchesHeadphoneProfile(profile))
+    }
+
     private func drainMainQueue() {
         let drained = expectation(description: "Main queue drained")
         DispatchQueue.main.async { drained.fulfill() }
