@@ -155,11 +155,14 @@ struct PhonePresetsView: View {
                 } label: { Label("Headphone presets", systemImage: "headphones") }
                 NavigationLink {
                     SoundPresetsView(session: session)
+                        .overlay(alignment: .top) { SessionMessageBanner() }
                 } label: { Label("Sound presets", systemImage: "slider.horizontal.3") }
             }
             if session.presets.count > EQPreset.inlineDisplayLimit {
                 NavigationLink("Your presets") {
-                    List { savedPresetRows }.navigationTitle("Your presets")
+                    List { savedPresetRows }
+                        .overlay(alignment: .top) { SessionMessageBanner() }
+                        .navigationTitle("Your presets")
                 }
             } else if !session.presets.isEmpty {
                 Section("Your presets") { savedPresetRows }
