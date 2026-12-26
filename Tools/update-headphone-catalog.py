@@ -13,9 +13,16 @@ CENTERS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 GAIN = r"(-?\d+(?:\.\d)?)"
 
 
+def checked_file(root, path):
+    # Even a clean Git checkout can contain symlinks to private files outside it.
+    if path.is_symlink() or root.resolve() not in path.resolve().parents or not path.is_file():
+        raise ValueError(f"Expected a regular file inside the AutoEq checkout: {path}")
+    return path
+
+
 def index(results, filename):
     rows = {}
-    for line in (results / filename).read_text().splitlines():
+    for line in checked_file(results.parent, results / filename).read_text().splitlines():
         if line.startswith("- "):
             match = re.fullmatch(r"- \[(.+)\]\(\./(.+)\)(?: by .+)?", line)
             if not match:
@@ -65,7 +72,8 @@ def main():
     skipped = 0
     for path, name in profiles.items():
         directory = results / path
-        preamp, *bands = read_gains(directory / (directory.name + " FixedBandEQ.txt"))
+        profile = directory / (directory.name + " FixedBandEQ.txt")
+        preamp, *bands = read_gains(checked_file(args.checkout, profile))
         if any(abs(value) > 12 for value in [preamp, *bands]):
             print(f"Skipped (outside ±12 dB): {path}")
             skipped += 1
@@ -79,7 +87,7 @@ def main():
     # One model per line keeps changes reviewable and output deterministic.
     rows = [json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries]
     content = '{"revision":"' + args.revision + '","models":[\n' + ",\n".join(rows) + '\n]}\n'
-    license_text = (args.checkout / "LICENSE").read_bytes()
+    license_text = checked_file(args.checkout, args.checkout / "LICENSE").read_bytes()
     (RESOURCES / "HeadphoneCatalog.json").write_text(content, encoding="utf-8")
     (RESOURCES / "AutoEq-LICENSE.txt").write_bytes(license_text)
     print(f"{len(models)} models, {len(profiles) - skipped} profiles included, {skipped} skipped")
