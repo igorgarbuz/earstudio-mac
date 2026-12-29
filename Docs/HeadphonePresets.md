@@ -16,7 +16,9 @@ Applying a headphone, sound or saved preset turns on EQ after the device confirm
 
 ## Source and compatibility
 
-The catalog derives from [AutoEq results](https://github.com/jaakkopasanen/AutoEq/tree/master/results). The generated JSON records the exact upstream Git revision. Each profile credits the source relative to the upstream results directory. A profile for model `name` and measurement `source` comes from `results/<source>/<name>/<name> FixedBandEQ.txt`. The app bundle includes AutoEq's copyright and MIT license. The catalog contains numerical preset settings. Raw headphone measurements and plots stay upstream.
+The catalog derives from [AutoEq results](https://github.com/jaakkopasanen/AutoEq/tree/master/results). The generated JSON records the exact upstream Git revision. Each profile credits the source relative to the upstream results directory. A profile for model `name` and measurement `source` comes from `results/<source>/<name>/<name> FixedBandEQ.txt`. The catalog contains numerical preset settings. Raw headphone measurements and plots stay upstream.
+
+The generated preset data is excluded from both project licenses. The app preserves [AutoEq's MIT notice](../Packages/EarStudioKit/Sources/EarStudioCore/Resources/AutoEq-LICENSE.txt) for its software. The [AutoEq FAQ](https://github.com/jaakkopasanen/AutoEq/wiki/) explains why AutoEq cannot grant permission to redistribute the precomputed results.
 
 The importer checks AutoEq’s fixed-band export, which prints centers of 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz and Q of 1.41. These map to ES100’s nominal bands and narrow Q. The importer skips profiles with a preamp or gain outside ±12 dB and reports each exclusion. A new upstream filter format or missing file stops generation for review. The plotted response estimates the ES100 response.
 

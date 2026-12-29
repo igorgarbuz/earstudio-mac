@@ -58,7 +58,10 @@ settings until you connect and use its controls.
 Connect also handles Bluetooth recovery when necessary; audio may briefly pause.
 
 Hardware coverage is limited. Read the release notes for validation scope.
-The independent app code is MIT licensed; see LICENSE.txt.
+The independently authored macOS app code is MIT licensed. See LICENSE.txt.
+The MIT license excludes the AutoEq headphone preset data.
+
+https://github.com/igorgarbuz/earstudio-mac#license
 INSTALL
 if $ad_hoc; then
     printf '\nSignature: ad-hoc, for local development/CI only.\n' >>"$staging/Install.txt"

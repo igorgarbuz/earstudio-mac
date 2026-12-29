@@ -6,7 +6,7 @@ Recorded on 2026-10-07. This document identifies the evidence supporting the ind
 
 Original Android artifacts and eight manufacturer PDFs are preserved separately in a private research archive, pinned to evidence commit `1195d17b9c3ccdf27f0aae442c47550264c7c08b`. Its artifact manifest records sizes and SHA-256 hashes for 289 files: eight PDFs and 281 Android evidence files. The PDF catalog records original filenames, titles, dates, metadata and hashes.
 
-The Mac source, tests, authored documentation and app icon are independently authored. The README also links to eight unchanged manufacturer PDFs in `Docs/Reference` and uses a product photo taken and supplied by the project owner in `Packages/EarStudioKit/Sources/EarStudioAssets/Resources/SharedAssets.xcassets/ES100Product.imageset/es100.png`. That single canonical photo is bundled by `EarStudioAssets` for Overview and referenced directly by the README; the PDFs are not bundled. The manufacturer PDFs are third-party materials outside the project's MIT license. Android binaries and reconstructed Java remain in the private research archive. Access to that archive is not required to build or run the Mac app. Update the pinned evidence identity deliberately when adding research.
+The Mac source, tests, authored documentation and app icon are independently authored. The README also links to eight unchanged manufacturer PDFs in `Docs/Reference` and uses a product photo taken and supplied by the project owner in `Packages/EarStudioKit/Sources/EarStudioAssets/Resources/SharedAssets.xcassets/ES100Product.imageset/es100.png`. That single canonical photo is bundled by `EarStudioAssets` for Overview and referenced directly by the README; the PDFs are not bundled. The manufacturer PDFs are third-party materials outside both project licenses. Android binaries and reconstructed Java remain in the private research archive. Access to that archive is not required to build or run the Mac app. Update the pinned evidence identity deliberately when adding research.
 
 ## Factory EQ presets added in 1.0.9
 
@@ -83,7 +83,7 @@ A physical read-only ES100 firmware 2.0.2 session was performed during this audi
 
 ## Ownership and repository boundaries
 
-The Mac is an independent Swift implementation. Authored documentation/source/tests are in `earstudio-mac`; Android binaries and reconstructed evidence remain in private `earstudio-research`. The Mac repository also includes reference copies of the eight vendor PDFs and the README product photo. The MIT license applies only to the independently authored Mac materials, not these third-party originals.
+The Mac is an independent Swift implementation. Authored documentation/source/tests are in `earstudio-mac`; Android binaries and reconstructed evidence remain in private `earstudio-research`. The Mac repository also includes reference copies of the eight vendor PDFs and the README product photo. See the [license and exclusions](../README.md#license) for the terms that apply to each component.
 
 ## In-app explanations and original artwork
 
@@ -112,4 +112,4 @@ The independently implemented Core Bluetooth adapter uses the generic GAIA BLE p
 
 ## AutoEq headphone presets
 
-The offline headphone catalog contains [AutoEq fixed-band results](https://github.com/jaakkopasanen/AutoEq/tree/master/results). The generated data records the upstream revision and identifies the measurement source for each profile. The package includes the [upstream MIT notice](../Packages/EarStudioKit/Sources/EarStudioCore/Resources/AutoEq-LICENSE.txt). See the [catalog provenance and update procedure](HeadphonePresets.md) for reproduction and validation.
+The offline headphone catalog contains [AutoEq fixed-band results](https://github.com/jaakkopasanen/AutoEq/tree/master/results). The generated data records the upstream revision and identifies the measurement source for each profile. The generated preset data is excluded from both project licenses. The package retains the [upstream MIT notice for AutoEq software](../Packages/EarStudioKit/Sources/EarStudioCore/Resources/AutoEq-LICENSE.txt). See the [catalog provenance and update procedure](HeadphonePresets.md) for reproduction and validation.
