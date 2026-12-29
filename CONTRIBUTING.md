@@ -2,6 +2,10 @@
 
 Bug reports, documentation fixes, tests, and focused code changes are welcome. This is an independent community project for discontinued EarStudio hardware; support for every device and firmware version is not established.
 
+## Licensing contributions
+
+Read the [dual licensing terms](README.md#license) before submitting a patch. For changes intended for official App Store builds, the maintainer also needs permission to distribute your contribution under the App Store terms. Please confirm that permission in your pull request. A GPL-only contribution requires separate clearance before inclusion in those builds.
+
 ## Issues and feature requests
 
 Anyone with a GitHub account can open an [issue](https://github.com/igorgarbuz/earstudio-mac/issues). Search existing issues first, then use the bug report or feature request form when appropriate. Blank issues remain available for other topics.
@@ -75,7 +79,7 @@ automatically, and session tests can still construct `DeviceSession(demo: true)`
 - For device-facing changes, document what comes from protocol evidence, simulated tests, or physical observations. Include hardware/firmware details for any physical testing. Automated tests do not establish compatibility with every device or firmware.
 - Preserve write confirmation and queue behavior; do not add automatic retries of device settings writes without discussing their consequences.
 - Keep vendor binaries, decompiled code, generated outputs, authentication keys, and personal device data out of the repository. See [Docs/Provenance.md](Docs/Provenance.md) for the evidence boundaries.
-- Update user-facing documentation when behavior changes. Preserve the distinction between independently authored MIT-licensed work and third-party reference material described in the [README](README.md#license).
+- Update user-facing documentation when behavior changes. Preserve the distinction between independently authored GPL-licensed work and third-party reference material described in the [README](README.md#license).
 
 Push your branch to your fork and open a PR targeting `igorgarbuz/earstudio-mac:main`. Use the PR template to explain the problem, resulting behavior, and validation.
 

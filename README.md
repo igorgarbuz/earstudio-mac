@@ -180,6 +180,19 @@ The six technical PDFs are Radsone application notes and reports, rather than ch
 
 ## License
 
-The independently authored code, tests, documentation and app icon are [MIT licensed](https://github.com/igorgarbuz/earstudio-mac/blob/main/LICENSE). The Radsone PDFs in `Docs/Reference` are third-party materials and are not covered by that license. The product photo shared by the README and both apps was taken and supplied by the project owner. Vendor Android binaries and decompiled material are not distributed in this repository or its app. EarStudio and other product names belong to their respective owners.
+Copyright © 2026 Igor Garbuz
+
+ES100 Control is dual-licensed. The terms depend on how you obtain it.
+
+- **GitHub source and macOS releases.** You may use, modify and redistribute the independently authored code, tests, tools, documentation, app icon and project owner's product photo under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The corresponding source for each macOS release is available from its GitHub release tag.
+- **Apple App Store.** The copyright holder distributes official App Store builds separately under [Apple's standard end user license agreement](https://www.apple.com/legal/macapps/stdeula/). This separate distribution does not change your rights to the GPL source or grant permission to redistribute it under proprietary terms.
+
+Earlier versions released under MIT remain available under their original terms.
+
+### Third-party materials
+
+The GPL grant excludes the AutoEq headphone preset data in [HeadphoneCatalog.json](Packages/EarStudioKit/Sources/EarStudioCore/Resources/HeadphoneCatalog.json). AutoEq's MIT license covers its software. AutoEq [does not grant a license for the precomputed results](https://github.com/jaakkopasanen/AutoEq/wiki/). See [catalog sources and attribution](Docs/HeadphonePresets.md#source-and-compatibility).
+
+The Radsone PDFs in `Docs/Reference` are also excluded. See [provenance](Docs/Provenance.md) for the factory EQ curves and other reference materials. EarStudio and other product names belong to their respective owners.
 
 [^app-availability]: App availability checked in October 2026: [AppBrain’s Android listing](https://www.appbrain.com/app/earstudio/com.dealon.earstudio) records removal from Google Play in May 2025; [Soft112’s iOS listing](https://earstudio-ios.soft112.com/earstudio-ios-alternatives.html) reports removal from the App Store. These records do not establish when or why Radsone ceased operations.

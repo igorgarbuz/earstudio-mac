@@ -59,6 +59,8 @@ mkdir -p "$project_root/build/logs"
 prepared_notes=$(mktemp "$project_root/build/release-notes.XXXXXX")
 trap 'rm -f "$prepared_notes"' EXIT
 cp "$notes_file" "$prepared_notes"
+printf '\n\n[Corresponding source (ZIP)](https://github.com/%s/archive/%s.zip)\n' \
+    "$repository" "$commit" >>"$prepared_notes"
 image_name="ES100-Control-$version-macOS-universal.dmg"
 image_path="$project_root/dist/$image_name"
 checksum_path="$image_path.sha256"
