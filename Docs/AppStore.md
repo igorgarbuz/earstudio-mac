@@ -3,6 +3,14 @@
 The maintainer reports successful physical iPhone testing. Supported hardware
 and firmware coverage should match the devices actually tested.
 
+## Check distribution rights
+
+Before archiving, verify that each shipped GPL-covered contribution is owned by
+the publisher or has a recorded [App Store grant](../CONTRIBUTING.md#licensing-contributions)
+from its rights holder. Keep the PR links with the release records. Retain applicable
+MIT notices and verify [third-party redistribution rights](../README.md#third-party-materials),
+including the AutoEq catalog, separately. Confirm the standard EULA in App Store Connect.
+
 ## Build and export
 
 Sign into the paid developer account in Xcode Settings → Accounts, then run:

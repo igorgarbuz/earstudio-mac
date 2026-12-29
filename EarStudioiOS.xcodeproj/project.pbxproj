@@ -211,6 +211,12 @@
 			path = "UITests";
 			sourceTree = "<group>";
 		};
+		FE3E09DC7A439F9976BB72AF = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text";
+			path = "LICENSE";
+			sourceTree = "<group>";
+		};
 		CE2A0B33BFEAD48A95D39491 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "net.daringfireball.markdown";
@@ -225,6 +231,7 @@
 				"CA5F33E4B7DBD5037589EFE4",
 				"F04081D1DF095F4F41A1A7A0",
 				"898F9FE8D0119BECE731D3C2",
+				"FE3E09DC7A439F9976BB72AF",
 				"CE2A0B33BFEAD48A95D39491",
 			);
 			path = "Apps/iOS";

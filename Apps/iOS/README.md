@@ -2,6 +2,14 @@
 
 [Download ES100 Control on the App Store](https://apps.apple.com/fr/app/es100-control/id6837818492). Requires iOS 17 or newer.
 
+## License
+
+Copyright © 2026 Igor Garbuz. The iOS app and its tests are licensed under
+[GPL-3.0-only](LICENSE). The shared package, app icon and documentation retain
+the [MIT license](../../LICENSE). See the [repository licensing terms](../../README.md#license)
+for earlier MIT versions, third-party exclusions and separate distribution of
+official App Store builds.
+
 ## Build from source
 
 Open the repository-root `EarStudioiOS.xcodeproj`, choose **EarStudioiOS**, and run

@@ -4,7 +4,9 @@ Bug reports, documentation fixes, tests, and focused code changes are welcome. T
 
 ## Licensing contributions
 
-Read the [dual licensing terms](README.md#license) before submitting a patch. For changes intended for official App Store builds, the maintainer also needs permission to distribute your contribution under the App Store terms. Please confirm that permission in your pull request. A GPL-only contribution requires separate clearance before inclusion in those builds.
+Contribute under the [license of each affected component](README.md#license). The macOS app and shared code use MIT, even when the iOS app uses that code. The iOS app and its tests use GPL-3.0-only.
+
+For GPL-covered changes that ship in the official iOS app, each contributor must also confirm the separate App Store grant in the PR template. Contributors retain copyright. If you cannot grant those rights, say so in the PR. Maintainers must keep GPL-only contributions out of official App Store builds unless separately cleared. Test-only changes need no additional grant.
 
 ## Issues and feature requests
 
@@ -79,7 +81,7 @@ automatically, and session tests can still construct `DeviceSession(demo: true)`
 - For device-facing changes, document what comes from protocol evidence, simulated tests, or physical observations. Include hardware/firmware details for any physical testing. Automated tests do not establish compatibility with every device or firmware.
 - Preserve write confirmation and queue behavior; do not add automatic retries of device settings writes without discussing their consequences.
 - Keep vendor binaries, decompiled code, generated outputs, authentication keys, and personal device data out of the repository. See [Docs/Provenance.md](Docs/Provenance.md) for the evidence boundaries.
-- Update user-facing documentation when behavior changes. Preserve the distinction between independently authored GPL-licensed work and third-party reference material described in the [README](README.md#license).
+- Update user-facing documentation when behavior changes. Preserve the distinction between independently authored work and third-party reference material described in the [README](README.md#license).
 
 Push your branch to your fork and open a PR targeting `igorgarbuz/earstudio-mac:main`. Use the PR template to explain the problem, resulting behavior, and validation.
 
